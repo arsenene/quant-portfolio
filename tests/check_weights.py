@@ -2,7 +2,7 @@ from pathlib import Path
 import sys,json,math
 import pandas as pd
 root=Path(__file__).resolve().parents[1]
-snapshot=root/'data/raw'/(sys.argv[1] if len(sys.argv)>1 else 'initial')
+snapshot=root/'data/raw'/(sys.argv[1] if len(sys.argv)>1 else 'krx_20261221')
 data=json.loads((root/'frontend/app/results.json').read_text(encoding='utf8'))
 prices={c:pd.read_parquet(snapshot/'ohlcv'/(c+'.parquet')) for c in data['codes']}
 for key,run in data['runs'].items():

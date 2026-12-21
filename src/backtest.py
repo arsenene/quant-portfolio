@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from inputs import read
 ROOT=Path(__file__).resolve().parents[1]
-m,raw=read(sys.argv[1] if len(sys.argv)>1 else 'initial')
+m,raw=read(sys.argv[1] if len(sys.argv)>1 else 'krx_20261221')
 names=m.groupby('code').name.last().to_dict()
 dates=raw['005930'].index
 def panel(k):
@@ -25,6 +25,7 @@ for day,z in m.groupby('date'):
     score=lambda x:(x.rank()-1)/(len(x)-1)
     b=z.loc[h.columns,'marcap']
     b=b/b.sum()
+    if i+1==len(dates):raise ValueError('Last signal requires another trading day')
     signals[dates[i+1]]=(day,b,mom,vol,score(mom),score(-vol))
 def run(method):
     pos=pd.Series(0.,index=cl.columns)
@@ -41,7 +42,7 @@ def run(method):
             target=target/target.sum()
             price=op.loc[date]
             locked=(pos>0)&price.isna()
-            assert not price[target.index].isna().any()
+            assert not price[target.index].isna().any(), ('Open unavailable',date)
             at_open=pos*price.fillna(cl.loc[d]).fillna(0)
             total=at_open.sum() if pos.sum() else 1.
             free=total-at_open[locked].sum()
@@ -63,7 +64,7 @@ def run(method):
         else:
             change=pos*(cl.loc[date]-last)
         last=cl.loc[date]
-        assert last[pos>0].notna().all()
+        assert last[pos>0].notna().all(), (date, last[(pos>0)&last.isna()].index.tolist())
         holdings=(pos*last).fillna(0)
         value=holdings.sum()
         assert abs(value-nav-change.sum()+cost)<1e-8 and value>0

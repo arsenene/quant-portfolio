@@ -20,12 +20,14 @@ Python 3.12 환경에서 실행합니다. 이미 패키지가 설치된 환경�
 
 ```powershell
 python -m pip install -r requirements.txt
-python src/backtest.py initial
+python src/backtest.py krx_20261221
+python tests/check_weights.py krx_20261221
+python tests/audit_snapshot.py krx_20261221
 python tests/verify.py
 npm.cmd --prefix frontend run build
 ```
 
-최초 자료에는 2023~2024년 일별 시가·종가와 2023년 8월~2024년 12월 월초 KOSPI 시총 상위 50종목이 들어 있습니다. 삼성전자 거래일을 기준 달력으로 씁니다. 초기 자료는 Git에서 제외하므로 별도 백업이 필요합니다. [산출 방식](research/methodology.md)을 참고하세요.
+기본 스냅샷 krx_20261221은 2022년 1월~2026년 12월 21일 구간입니다. 초기 결과로 돌아가려면 python src/backtest.py initial 실행 후 다시 빌드하세요. 최초 자료에는 2023~2024년 일별 시가·종가와 2023년 8월~2024년 12월 월초 KOSPI 시총 상위 50종목이 들어 있습니다. 삼성전자 거래일을 기준 달력으로 씁니다. 초기 자료는 Git에서 제외하므로 별도 백업이 필요합니다. [산출 방식](research/methodology.md)을 참고하세요.
 
 ## 별도 자료 수집
 

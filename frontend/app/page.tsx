@@ -14,7 +14,7 @@ const pct=(n:number,unit='%',sign=false)=>(sign&&n>=.00005?'+':'')+(Math.abs(n)<
 const pp=(n:number)=>pct(n,'%p',true)
 const tone=(n:number)=>Math.abs(n)<.00005?'':n>0?'up':'down'
 const sum=(x:number[])=>x.reduce((a,b)=>a+b,0)
-const sd=(x:number[])=>Math.sqrt(sum(x.map(v=>(v-sum(x)/x.length)**2))/(x.length-1))
+const sd=(x:number[])=>{const mean=sum(x)/x.length;return Math.sqrt(sum(x.map(v=>(v-mean)**2))/(x.length-1))}
 function chartData(run:Run,start:number){
  const days=run.days.slice(start), initial=run.days[start-1]?.[1]??1
  const curve=[0,...days.map(x=>x[1]/initial-1)]
@@ -27,7 +27,7 @@ function chartData(run:Run,start:number){
 function Plot({a,b,dates}:{a:number[],b:number[],dates:string[]}){
  const [cursor,set]=useState<number|null>(null)
  const max=Math.max(...a,...b),min=Math.min(...a,...b)
- const step=[.01,.02,.025,.05,.1,.15,.2].find(s=>s>=(max-min)/5)??.25
+ const step=[.01,.02,.025,.05,.1,.15,.2,.25,.5,1,2,5].find(s=>s>=(max-min)/5)??Math.ceil(max-min)/5
  const hi=Math.ceil(max/step)*step,lo=Math.floor(min/step)*step
  const x=(i:number)=>i*732/(a.length-1)+54,y=(v:number)=>12+221*(hi-v)/(hi-lo||1)
  const pts=(data:number[])=>data.map((v,i)=>x(i)+','+y(v)).join(' ')
@@ -96,6 +96,6 @@ export default function App(){
  {info&&<div className="cover" onClick={()=>explain(false)}><section role="dialog" aria-modal="true" aria-label="산출 기준" onClick={e=>e.stopPropagation()}><div className="row"><h2>산출 기준</h2><button className="outline" onClick={()=>explain(false)}>닫기 ×</button></div>
  <h3>비교군</h3><p>월 첫 거래일 KOSPI 시가총액 상위 50종목(우선주 포함) 중 적격 종목을 시총가중으로 보유합니다. 공식 KOSPI200과 다릅니다. 첫 거래일 종가까지 관측하고 다음 거래일 시가에 매매합니다.</p>
  <h3>팩터와 체결</h3><p>모멘텀은 126거래일 전부터 21거래일 전까지의 수익률, 저변동성은 최근 63일 일별 변동성의 연율 환산값을 사용합니다. 매수·매도 각각 10bp의 비용을 가정하고 소수점 매매를 허용합니다. 시가가 없는 기존 보유분은 유지합니다.</p>
- <h3>성과 해석</h3><p>가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 단기 표본으로 장기 우위를 판단할 수 없습니다.</p><p>자료　월별 KOSPI 시가총액 · 종목별 일봉<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
+ <h3>성과 해석</h3><p>가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 과거 모의운용 결과로 향후 성과를 보장할 수 없습니다.</p><p>자료　KRX 월초 시가총액 · pykrx 수정 일봉<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
  </>
 }
