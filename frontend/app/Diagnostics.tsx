@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import benchmarks from './benchmarks.json'
 import data from './validation.json'
 import history from './history.json'
 import './diagnostics.css'
@@ -48,6 +49,7 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
  const [tab,show]=useState(0)
  const r=data.runs[id as keyof typeof data.runs]
  const f=data.forward
+ const bounds=benchmarks.ci[id as keyof typeof benchmarks.ci]
  const past=history.runs[id as keyof typeof history.runs]
  const split=data.split
  const picked=split.rows.find(x=>x.weight===split.weight)!
@@ -75,6 +77,7 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
    <p>첫 투자일부터 시작해 한 달씩 옮긴 12개월 구간 중 {wins(r.rollingGap)}개가 자체 비교군을 앞섰습니다. 총 {r.rollingGap.length}개 구간은 서로 겹치므로 독립적인 성공 확률로 해석할 수 없습니다.</p>
    <div className="vgrid">{[r.rollingGap,r.rollingTE].map((values,i)=><section key={i}><Chart values={values} labels={data.months.slice(11,-1)} unit={i?pct:pp} title={i?'12개월 추적오차 · 연율':'12개월 누적 초과수익률'} kind={i?'line':'bar'}/></section>)}</div>
    <section><h2>이전 6년에도 같은 결과가 나왔을까?</h2>
+   <p>평균 Rank IC의 95% 신뢰구간은 2016~2021년 {bounds[0].map(v=>v.toFixed(3)).join(' ~ ')}, 2022~2026년 {bounds[1].map(v=>v.toFixed(3)).join(' ~ ')}입니다. 구간에 0이 포함되면 예측력의 방향을 단정하기 어렵습니다. 월별 IC를 3개월씩 묶어 5,000회 재표집했습니다.</p>
    <p>동일한 규칙으로 2016~2021년을 별도 재현했습니다. 정보비율은 <b>{ir(past.ir)} → {ir(r.ir)}</b>, 평균 순위 상관계수는 <b>{fmt(past.ic,3)} → {fmt(avg(r.ic),3)}</b>였습니다.</p>
    <Matrix head={['기간','전략','비교군','초과수익','추적오차','정보비율']} rows={[past,r].map((x,i)=>[i?'2022–2026':'2016–2021',pct(x.total),pct(x.base),pp(x.gap),pct(x.te),ir(x.ir)])}/>
    <p>각 기간은 현금에서 독립적으로 시작했습니다. 누적수익은 기간 길이의 영향을 받습니다. 이전 6년은 규칙을 정한 뒤 과거로 거슬러 확인한 구간입니다.</p>
@@ -109,7 +112,7 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
    <Matrix head={['모멘텀 비중','학습 정보비율','시험 정보비율','시험 초과수익']} rows={split.rows.map(x=>[x.weight*100+'%'+(x.weight===split.weight?' · 선택':''),ir(x.train.ir),ir(x.test.ir),pp(x.test.gap)])}/>
    <p>학습과 시험 모두 현금에서 시작했습니다. 기간 길이가 달라 누적수익률의 크기를 직접 비교하기 어렵습니다.</p></details></section>
    <h2>6개월마다 다시 선택하면? · 워크포워드</h2>
-   <p>직전 24개월의 정보비율로 배합을 고른 뒤 다음 6개월간 유지했습니다. 각 시점의 시험 결과를 이어 붙여 고정 배합과 비교했습니다.</p>
+   <p>시험 구간이 {f.folds.length}개에 불과해 배합 변경의 우열을 일반화하기 어렵습니다. 직전 24개월의 정보비율로 배합을 고른 뒤 다음 6개월간 유지했습니다. 각 시점의 시험 결과를 이어 붙여 고정 배합과 비교했습니다.</p>
    <section><h2>시험 구간만 연결한 성과 · 2024.01~2026.12.21</h2>
    <p><b>초록 실선</b> 순차 선택　·　파란 점선 고정 50:50　·　월말 기준</p>
    <Chart values={f.series[0].map(x=>x-1)} compare={f.series[1].map(x=>x-1)} labels={[f.folds[0].start,...data.months.slice(24)]} unit={pct} title="누적 수익률"/>
