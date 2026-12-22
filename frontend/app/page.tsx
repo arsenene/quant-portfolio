@@ -84,18 +84,23 @@ export default function App(){
  const quantile=[...a.ret].sort((x,y)=>x-y),n=Math.ceil(a.ret.length*.05)
  const metrics=[
  ['누적 수익률',pct(a.total),'비교군 '+pct(b.total),a.total],
- ['초과수익률',pp(a.total-b.total),'전략 − 비교군',a.total-b.total],
+ ['초과수익률',pp(a.total-b.total),'전략 − 자체 비교군',a.total-b.total],
  ['추적오차',pct(te),'일별 수익률 차이 · 연율',0],
  ['최대 낙폭',pct(a.mdd),'비교군 '+pct(b.mdd),0]]
  function jump(p:number){go(p);find('');window.scrollTo(0,0)}
  function stock(c:string){return <span className="stock">{name(c)} <small>{c}</small></span>}
  const match=(r:Row)=>(name(r[0])+r[0]).toLowerCase().includes(search.trim().toLowerCase())
+ const currentStudy=end==="2026-12-21" && Math.abs(run.days[run.days.length-1][1]-1-study.runs[id as keyof typeof study.runs].tests.full)<1e-9
  const perf=[0,3,4].includes(page)
  const picks=<div className="switch">{periods.map((l,i)=><button key={l} aria-pressed={range===i} onClick={()=>period(i)}>{l}</button>)}</div>
  const legend=<div className="legend"><span>전략</span><span>시총가중 비교군</span></div>
  return <><header><div className="nav"><div className="brand"><i/><i/><i/>Forma</div><nav>{tabs.map((t,i)=><button key={t} aria-pressed={i===page} onClick={()=>jump(i)}>{t}</button>)}</nav><span className="badge">모의운용</span></div></header>
  <main><div className="heading"><div><div className="eyebrow">KOSPI LARGE CAP　 /　 FACTOR RESEARCH</div><h1>국내 대형주 팩터 전략</h1></div>
  <div className="controls"><select aria-label="전략 선택" value={id} onChange={e=>choose(e.target.value)}>{Object.entries(strategies).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="outline" onClick={()=>explain(true)}>산출 기준 ↗</button></div></div>
+ {page===0&&<div className="introLine">
+ <span>코스피 시가총액 상위 50종목 중 적격 종목의 비중을 매월 {id==='blend'?'모멘텀과 저변동성':id==='stable'?'저변동성':'모멘텀'} 순위로 조정했습니다.</span>
+ <button className="more" onClick={()=>jump(3)}>{range===4&&currentStudy?'KOSPI 200 대비 '+pp(a.total-study.index['1028'].total)+' · ':''}성과분석 →</button>
+ </div>}
  <div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{run.months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>
  {perf&&<div className="metrics">{metrics.map(([l,v,d,c])=><div key={l}><span>{l}</span><strong className={tone(Number(c))}>{v}</strong><small>{d}</small></div>)}</div>}
  {perf&&<div className="grid"><section><div className="row"><h2>{page===4?'고점 대비 낙폭':'누적 수익률'}</h2>{legend}</div>
@@ -110,7 +115,7 @@ export default function App(){
  <Table head={['종목','모멘텀','변동성','점수 / 100','시총 비중','목표 비중']} rows={ranked.filter(match).map(r=>[stock(r[0]),pct(r[4]!),pct(r[5]!),(100*r[6]!).toFixed(1),pct(r[3]),pct(r[2])])}/></section>}
  {page===2&&<section><div className="row"><h2>체결 전후 비중</h2><input placeholder="종목명 또는 코드" aria-label="종목 검색" value={search} onChange={e=>find(e.target.value)}/></div><p>매수·매도 합계 {pct(trade.turnover)}　·　매매비용 {pct(trade.cost)}　·　시가 기준 자산 대비</p>
  <Table head={['종목','체결 전','체결 후','비중 변화','거래 구분']} rows={[...trade.rows].sort((a,b)=>b[2]-a[2]).filter(match).map(r=>[stock(r[0]),pct(r[1]),pct(r[2]),pp(r[2]-r[1]),r[7]?'거래정지 유지':!r[2]?'편출':!r[1]?'편입':r[2]>r[1]?'확대':'축소'])}/></section>}
- {page===3&&end==='2026-12-21'&&Math.abs(run.days[run.days.length-1][1]-1-study.runs[id as keyof typeof study.runs].tests.full)<1e-9&&<Validation id={id}/>}
+ {page===3&&currentStudy&&<Validation id={id}/>}
  {page===3&&<section><h2>종목별 초과수익 기여도</h2><p>매매비용 차이 기여 {pp(b.fee-a.fee)} 포함 시 전체 초과수익률 {pp(a.total-b.total)}</p>
  <Table head={['종목','전략 기여','비교군 기여','차이']} rows={contrib.filter(r=>r.con!==0).map(r=>{const i=codes.indexOf(r.code);return [stock(r.code),pp(a.effects[i]),pp(b.effects[i]),pp(r.con)]})}/></section>}
  {page===4&&<section><h2>보유 집중도 <small>{end} 종가 기준</small></h2><p>상위 5종목 비중 {pct(sum(holdings.slice(0,5).map(x=>x.w)))}　·　전체 {holdings.length}종목</p><Table head={['종목','비중','비중 차이']} rows={holdings.slice(0,10).map(r=>[stock(r.code),pct(r.w),pp(r.gap)])}/></section>}
