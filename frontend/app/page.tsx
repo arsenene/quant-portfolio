@@ -1,5 +1,6 @@
 "use client"
 import {useState} from 'react'
+import Enhanced from './Enhanced'
 import Diagnostics from './Diagnostics'
 import benchmarks from './benchmarks.json'
 import study from './research.json'
@@ -9,7 +10,7 @@ type Day=[string,number,number,number[]]
 type Row=[string,number,number,number,number|null,number|null,number|null,boolean]
 type Run={days:Day[],months:{signal:string,date:string,cost:number,turnover:number,rows:Row[]}[],weights:number[]}
 const runs=source.runs as unknown as Record<string,Run>, base=runs.base, codes=source.codes
-const tabs=['운용 현황','투자전략','포트폴리오','성과분석','위험관리','전략검증']
+const tabs=['운용 현황','투자전략','포트폴리오','성과분석','위험관리','전략검증','지수 강화']
 const strategies={blend:'모멘텀 + 저변동성',momentum:'모멘텀',stable:'저변동성'}
 const periods=['1개월','3개월','6개월','1년','전체']
 const name=(code:string)=>source.names[codes.indexOf(code)]
@@ -102,17 +103,17 @@ export default function App(){
  const picks=<div className="switch">{periods.map((l,i)=><button key={l} aria-pressed={range===i} onClick={()=>period(i)}>{l}</button>)}</div>
  const legend=<div className="legend"><span>전략</span><span>자체 기준</span>{page!==4&&showIndex&&<span className="indexKey">KOSPI 200</span>}</div>
  return <><header><div className="nav"><div className="brand"><i/><i/><i/>Forma</div><nav>{tabs.map((t,i)=><button key={t} aria-pressed={i===page} onClick={()=>jump(i)}>{t}</button>)}</nav><span className="badge">모의운용</span></div></header>
- <main><div className="heading"><div><div className="eyebrow">KOSPI LARGE CAP　 /　 FACTOR RESEARCH</div><h1>국내 대형주 팩터 전략</h1></div>
- <div className="controls"><select aria-label="전략 선택" value={id} onChange={e=>choose(e.target.value)}>{Object.entries(strategies).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="outline" onClick={()=>explain(true)}>산출 기준 ↗</button></div></div>
+ <main><div className="heading"><div><div className="eyebrow">KOSPI LARGE CAP　 /　 FACTOR RESEARCH</div><h1>{page===6?'KOSPI 200 인핸스드 연구':'국내 대형주 팩터 전략'}</h1></div>
+ {page!==6&&<div className="controls"><select aria-label="전략 선택" value={id} onChange={e=>choose(e.target.value)}>{Object.entries(strategies).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="outline" onClick={()=>explain(true)}>산출 기준 ↗</button></div>}</div>
  {page===0&&<div className="introLine">
  <span>자체 기준은 매월 코스피 시가총액 상위 50종목 중 적격 종목을 시총 비중대로 담습니다. 전략은 같은 종목의 비중을 {id==='blend'?'모멘텀과 저변동성':id==='stable'?'저변동성':'모멘텀'} 순위로 조정했습니다.</span>
  <button className="more" onClick={()=>jump(3)}>성과분석 →</button>
  </div>}
- {page===5?<Diagnostics id={id} current={currentStudy} total={run.days[run.days.length-1][1]-1}/>:<div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{run.months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>}
+ {page===6?<Enhanced/>:page===5?<Diagnostics id={id} current={currentStudy} total={run.days[run.days.length-1][1]-1}/>:<div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{run.months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>}
  {perf&&<div className="metrics">{metrics.map(([l,v,d,c])=><div key={l}><span>{l}</span><strong className={tone(Number(c))}>{v}</strong><small>{d}</small></div>)}</div>}
  {perf&&<div className="grid"><section><div className="row"><h2>{page===4?'고점 대비 낙폭':'누적 수익률'}</h2>{legend}</div>
  <Plot a={page===4?a.dd:a.curve} b={page===4?b.dd:b.curve} dates={dates} c={page!==4&&showIndex?bench.bp.map(x=>x/10000):undefined}/>
- <div className="note">전략·자체 기준(상위 50 적격 종목 시총가중)은 매수·매도 각각 0.1% 비용 반영{page!==4&&showIndex&&<> · KOSPI 200은 비용 없는 가격지수</>} · 모두 배당 제외</div></section>
+ <div className="note">전략·자체 기준(상위 50 적격 종목 시총가중)은 매수·매도 각각 0.1% 비용 반영{page!==4&&showIndex&&<> · KOSPI 200은 비용 없는 가격지수</>} · 모두 배당 제외</div>{showIndex&&page!==4&&<div className="note">2026년 9월부터 일부 종목의 수정주가와 KRX 종가가 달라 지수 대비 추적오차에 영향을 줍니다. 지수 강화 탭은 해당 기간 KRX 수익률을 우선 적용했습니다.</div>}</section>
  <section><div className="row"><h2>{page===4?'위험 지표':'초과수익 기여'}</h2>{page!==4&&<div className="switch">{['상위','하위'].map((v,i)=><button key={v} aria-pressed={loss===!!i} onClick={()=>flip(!!i)}>{v}</button>)}</div>}</div>
  {page===4?<><Table head={['지표','전략','자체 기준']} rows={[['연 변동성',pct(a.vol),pct(b.vol)],['최대 낙폭',pct(a.mdd),pct(b.mdd)],['1일 VaR 95%',pct(-quantile[n-1]),pct(-[...b.ret].sort((x,y)=>x-y)[n-1])],['CVaR 95%',pct(-sum(quantile.slice(0,n))/n),pct(-sum([...b.ret].sort((x,y)=>x-y).slice(0,n))/n)]]}/><p>선택 구간의 일별 손실 기준입니다. CVaR는 손실이 가장 큰 {n}일의 평균입니다.</p></>:<>{rank.slice(0,5).map(r=><div key={r.code} className="effect"><span>{name(r.code)}</span><div><i style={{width:Math.abs(r.con/rank[0].con)*100+'%',background:loss?'#4c75c5':'#079780'}}/></div><b className={tone(r.con)}>{pp(r.con)}</b></div>)}<p>종목별 기여도에서 자체 기준 기여도를 뺀 값입니다. 거래비용 차이는 별도로 집계합니다.</p></>}
  </section></div>}
