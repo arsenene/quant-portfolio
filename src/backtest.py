@@ -74,7 +74,13 @@ def run(method):
     print(method,nav,len(out),len(trades))
     return dict(days=out,months=trades,weights=(holdings/nav).reindex(list(names)).tolist())
 data=dict(names=list(names.values()),codes=list(names),runs={k:run(k) for k in ['blend','momentum','stable','base']})
-dest=ROOT/'frontend/app/results.json'
+# A separate historical replay must never overwrite the deployed snapshot.
+if len(sys.argv)>2:
+    if sys.argv[2:]!=['--local-replay'] or sys.argv[1]!='history_replay':
+        raise ValueError('Unsupported replay arguments')
+    dest=ROOT/'data/raw'/sys.argv[1]/'replay.json'
+else:
+    dest=ROOT/'frontend/app/results.json'
 tmp=dest.with_suffix('.tmp')
 tmp.write_text(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':')),encoding='utf8')
 

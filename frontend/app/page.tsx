@@ -1,5 +1,6 @@
 "use client"
 import {useState} from 'react'
+import Diagnostics from './Diagnostics'
 import study from './research.json'
 import source from './results.json'
 
@@ -7,7 +8,7 @@ type Day=[string,number,number,number[]]
 type Row=[string,number,number,number,number|null,number|null,number|null,boolean]
 type Run={days:Day[],months:{signal:string,date:string,cost:number,turnover:number,rows:Row[]}[],weights:number[]}
 const runs=source.runs as unknown as Record<string,Run>, base=runs.base, codes=source.codes
-const tabs=['운용 현황','투자전략','포트폴리오','성과분석','위험관리']
+const tabs=['운용 현황','투자전략','포트폴리오','성과분석','위험관리','전략검증']
 const strategies={blend:'모멘텀 + 저변동성',momentum:'모멘텀',stable:'저변동성'}
 const periods=['1개월','3개월','6개월','1년','전체']
 const name=(code:string)=>source.names[codes.indexOf(code)]
@@ -101,7 +102,7 @@ export default function App(){
  <span>코스피 시가총액 상위 50종목 중 적격 종목의 비중을 매월 {id==='blend'?'모멘텀과 저변동성':id==='stable'?'저변동성':'모멘텀'} 순위로 조정했습니다.</span>
  <button className="more" onClick={()=>jump(3)}>{range===4&&currentStudy?'KOSPI 200 대비 '+pp(a.total-study.index['1028'].total)+' · ':''}성과분석 →</button>
  </div>}
- <div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{run.months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>
+ {page===5?<Diagnostics id={id} current={currentStudy} total={run.days[run.days.length-1][1]-1}/>:<div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{run.months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>}
  {perf&&<div className="metrics">{metrics.map(([l,v,d,c])=><div key={l}><span>{l}</span><strong className={tone(Number(c))}>{v}</strong><small>{d}</small></div>)}</div>}
  {perf&&<div className="grid"><section><div className="row"><h2>{page===4?'고점 대비 낙폭':'누적 수익률'}</h2>{legend}</div>
  <Plot a={page===4?a.dd:a.curve} b={page===4?b.dd:b.curve} dates={dates}/>

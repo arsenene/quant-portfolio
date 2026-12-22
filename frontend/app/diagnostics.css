@@ -1,0 +1,31 @@
+.diag{word-break:keep-all;line-height:1.55}
+.diag>h2{font-size:22px;line-height:1.45;margin:25px 0 6px}
+.diag p{font-size:14px;color:#52687e;line-height:1.7;margin:10px 0 18px}
+.diag section p:last-child{margin:16px 0 0;font-size:13px}
+.diag section{margin:16px 0;overflow:hidden}
+.vnav{display:flex;border-bottom:1px solid #cddae4;gap:28px}
+.vnav button{font-weight:650;padding:12px 0;color:#516982;border-bottom:3px solid transparent}
+.vnav button[aria-pressed=true]{border-color:#008577;color:#006c5e}
+.vgrid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+.diag .vgrid section{margin:0}
+.vchart>div,.vlabels{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.vchart svg{width:100%;height:177px;margin:12px 0 0;display:block}
+.vchart strong{color:#007969;font-size:15px}
+.vlabels,.vscale{font-size:12px;color:#59728a}
+.vscale{margin-top:12px}
+.vbar{display:grid;grid-template-columns:48px 1fr 64px;align-items:center;gap:10px;font-size:13px;margin:17px 0}
+.vbar i{height:13px;border-radius:0 4px 4px 0}
+.vbar b{text-align:right}
+.vmap{display:grid;grid-template-columns:38px repeat(4,1fr);gap:4px;text-align:center;align-items:center;margin:4px 0;font-size:13px}
+.vmap span{padding:10px 0;border-radius:4px}
+.vbase{outline:2px solid #007b69;outline-offset:-2px;font-weight:700}
+.diag table{min-width:0;width:100%;white-space:nowrap;font-size:13px}
+.diag td,.diag th{padding:12px 9px}
+.diag section h2{line-height:1.5}
+@media(max-width:900px){.vgrid{grid-template-columns:1fr}.vnav{gap:12px;justify-content:space-between}.vnav button{font-size:13px}.diag>h2{font-size:19px}.diag .scroll{overflow-x:auto}.diag section{padding:16px}.diag table{font-size:12px}.diag td,.diag th{padding:11px 6px}}
+@media(max-width:540px){nav button{font-size:11px;white-space:nowrap}nav{gap:0}.vnav{gap:4px}.vnav button{font-size:12px}.diag p{font-size:13px}.vchart svg{height:144px}.diag .vchart>div{font-size:12px}.diag .vchart strong{font-size:13px}.vmap{grid-template-columns:30px repeat(4,1fr)}}
+@media(max-width:370px){nav{overflow:auto;gap:9px}}
+.splitline{display:grid;grid-template-columns:3fr 2fr;gap:4px;margin:16px 0;color:#25466b;font-size:13px}
+.splitline div{background:#e2ebfa;border-top:3px solid #5676ae;padding:9px 12px}
+.splitline div+div{background:#daf3ec;border-color:#008678;color:#006451}
+.splitline b{display:block;font-size:15px}
