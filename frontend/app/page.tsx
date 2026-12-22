@@ -4,7 +4,7 @@ import Enhanced from './Enhanced'
 import Diagnostics from './Diagnostics'
 import benchmarks from './benchmarks.json'
 import study from './research.json'
-import source from './results.json'
+import source from './results.view.json'
 
 type Day=[string,number,number,number[]]
 type Row=[string,number,number,number,number|null,number|null,number|null,boolean]
@@ -37,7 +37,7 @@ function Plot({a,b,dates,c}:{c?:number[],a:number[],b:number[],dates:string[]}){
  const pts=(data:number[])=>data.map((v,i)=>x(i)+','+y(v)).join(' ')
  const j=cursor===null?null:Math.min(a.length-1,cursor)
  return <div className="plot" onPointerLeave={()=>set(null)} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();set(Math.max(0,Math.round(((e.clientX-r.left)*800/r.width-54)/732*(a.length-1))))}}>
- <svg viewBox="0 0 800 270" preserveAspectRatio="none" role="img" aria-label="전략과 자체 기준의 일별 추이">
+ <svg viewBox="0 0 800 270" preserveAspectRatio="none" role="img" aria-label="전략, 자체 기준, KOSPI 200의 일별 추이">
  <defs><linearGradient id="fill" x2="0" y2="1"><stop stopColor="#00a58e" stopOpacity=".16"/><stop offset="1" stopColor="#00a58e" stopOpacity=".01"/></linearGradient></defs>
  {Array.from({length:Math.round((hi-lo)/step)+1},(_,k)=>{const v=lo+step*k;return <g key={k}><line x1="54" x2="786" y1={y(v)} y2={y(v)} stroke={Math.abs(v)<1e-7?'#b6c7ce':'#e6ecf0'} strokeDasharray="4 4"/><text x="44" y={y(v)+4} textAnchor="end">{+(v*100).toFixed(1)}%</text></g>})}
  {[0,1,2,3,4].map(k=>{const i=Math.round(k*(a.length-1)/4);return <text key={k} x={x(i)} y="260" textAnchor={k===0?'start':k===4?'end':'middle'}>{dates[i].slice(2).replaceAll('-','.')}</text>})}
@@ -45,7 +45,7 @@ function Plot({a,b,dates,c}:{c?:number[],a:number[],b:number[],dates:string[]}){
  <polyline points={pts(b)} fill="none" stroke="#899cba" strokeWidth="2" strokeLinejoin="round"/>
  {c&&<polyline points={pts(c)} stroke="#ab601c" strokeWidth="2" strokeDasharray="6 4" fill="none"/>}
  <polyline points={pts(a)} fill="none" stroke="#008c78" strokeWidth="2.6" strokeLinejoin="round"/>
- {j!==null&&<g><line x1={x(j)} x2={x(j)} y1="8" y2="233" stroke="#62718a"/>{[a,b].map((v,i)=><circle key={i} cx={x(j)} cy={y(v[j])} r="4" fill={i?'#899cba':'#008c78'}/>)}</g>}</svg>
+ {j!==null&&<g><line x1={x(j)} x2={x(j)} y1="8" y2="233" stroke="#62718a"/>{[a,b].map((v,i)=><circle key={i} cx={x(j)} cy={y(v[j])} r="4" fill={i?'#899cba':'#008c78'}/>)}{c&&<circle cx={x(j)} cy={y(c[j])} r="4" fill="#ab601c"/>}</g>}</svg>
  {j!==null&&<div className="tip" style={{left:Math.min(68,Math.max(0,x(j)/8-12))}}>{j===0?'시작 기준':dates[j]}<br/>전략　{pct(a[j])}<br/>자체 기준 {pct(b[j])}{c&&<><br/>KOSPI 200 {pct(c[j])}</>}</div>}</div>
 }
 function Validation({id}:{id:string}){
@@ -132,6 +132,6 @@ export default function App(){
  {info&&<div className="cover" onClick={()=>explain(false)}><section role="dialog" aria-modal="true" aria-label="산출 기준" onClick={e=>e.stopPropagation()}><div className="row"><h2>산출 기준</h2><button className="outline" onClick={()=>explain(false)}>닫기 ×</button></div>
  <h3>자체 기준</h3><p>월 첫 거래일 KOSPI 시가총액 상위 50종목(우선주 포함) 중 적격 종목을 시총가중으로 보유합니다. 공식 KOSPI200과 다릅니다. 첫 거래일 종가까지 관측하고 다음 거래일 시가에 매매합니다.</p>
  <h3>팩터와 체결</h3><p>모멘텀은 126거래일 전부터 21거래일 전까지의 수익률, 저변동성은 최근 63일 일별 변동성의 연율 환산값을 사용합니다. 매수·매도 각각 10bp의 비용을 가정하고 소수점 매매를 허용합니다. 시가가 없거나 거래량이 0인 기존 보유분은 유지합니다.</p>
- <h3>성과 해석</h3><p>배당 재투자 추정 행을 제외한 가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 과거 모의운용 결과로 향후 성과를 보장할 수 없습니다.</p><p>자료　KRX 월초 시가총액 · pykrx 수정 일봉<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
+ <h3>성과 해석</h3><p>배당 재투자 추정 행을 제외한 가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 과거 모의운용 결과로 향후 성과를 보장할 수 없습니다.</p><p>자료　KRX 월초 시가총액 · pykrx 수정 일봉(2026.09.14부터 KRX 일별 시가·종가) · KRX KOSPI 200 가격지수<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
  </>
 }
