@@ -12,14 +12,14 @@ with sync_playwright() as w:
     page.goto('http://127.0.0.1:8791/',wait_until='networkidle')
     page.set_default_timeout(4000)
     page.get_by_role('button',name='전략검증').click()
-    for i,phrase in enumerate(['0.101','43개','0.83','132.05%']):
+    for i,phrase in enumerate(['0.101','43개','0.84','131.44%']):
         page.locator('.vnav button').nth(i).click()
         page.get_by_text(phrase,exact=False).first.wait_for()
         if i==1:
             page.get_by_text('이전 6년에도 같은 결과가 나왔을까?',exact=True).wait_for()
         if i==3:
             page.get_by_text('후보별 학습·시험 결과 비교',exact=True).click()
-            assert '1.13' in page.locator('body').inner_text()
+            assert '1.17' in page.locator('body').inner_text()
         for key in ['stable','momentum','blend']:
             page.locator('select').first.select_option(key)
             assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
@@ -30,7 +30,7 @@ with sync_playwright() as w:
             page.screenshot(path=target,full_page=True)
             im=Image.open(target); im.thumbnail((760,720)); im.save(target)
     page.locator('nav button').first.click()
-    assert '104.25%' in page.locator('body').inner_text()
+    assert '103.65%' in page.locator('body').inner_text()
     assert not errors,errors
     print(width,'OK')
  b.close()

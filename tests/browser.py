@@ -28,7 +28,7 @@ with sync_playwright() as w:
                 p.locator('select').first.select_option(strategy)
                 p.get_by_text('비교 기준에 따른 성과 차이',exact=True).wait_for()
             body=p.locator('body').inner_text()
-            assert '105.54%' in body and '125.13%' in body and '-1.29%p' in body
+            assert '105.54%' in body and '124.48%' in body and '-1.89%p' in body
         if i in (1,2):
             p.locator('select').last.select_option('0')
             p.locator('input').fill('삼성전자')

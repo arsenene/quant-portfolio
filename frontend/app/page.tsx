@@ -113,12 +113,12 @@ export default function App(){
  {perf&&<div className="metrics">{metrics.map(([l,v,d,c])=><div key={l}><span>{l}</span><strong className={tone(Number(c))}>{v}</strong><small>{d}</small></div>)}</div>}
  {perf&&<div className="grid"><section><div className="row"><h2>{page===4?'고점 대비 낙폭':'누적 수익률'}</h2>{legend}</div>
  <Plot a={page===4?a.dd:a.curve} b={page===4?b.dd:b.curve} dates={dates} c={page!==4&&showIndex?bench.bp.map(x=>x/10000):undefined}/>
- <div className="note">전략·자체 기준(상위 50 적격 종목 시총가중)은 매수·매도 각각 0.1% 비용 반영{page!==4&&showIndex&&<> · KOSPI 200은 비용 없는 가격지수</>} · 모두 배당 제외</div>{showIndex&&page!==4&&<div className="note">2026년 9월부터 일부 종목의 수정주가와 KRX 종가가 달라 지수 대비 추적오차에 영향을 줍니다. 지수 강화 탭은 해당 기간 KRX 수익률을 우선 적용했습니다.</div>}</section>
+ <div className="note">전략·자체 기준(상위 50 적격 종목 시총가중)은 매수·매도 각각 0.1% 비용 반영{page!==4&&showIndex&&<> · KOSPI 200은 비용 없는 가격지수</>} · 모두 배당 제외</div>{showIndex&&page!==4&&<div className="note">2026.09.14부터 KRX 시가·종가를 연결했습니다. 거래량이 0인 날에는 매매하지 않습니다.</div>}</section>
  <section><div className="row"><h2>{page===4?'위험 지표':'초과수익 기여'}</h2>{page!==4&&<div className="switch">{['상위','하위'].map((v,i)=><button key={v} aria-pressed={loss===!!i} onClick={()=>flip(!!i)}>{v}</button>)}</div>}</div>
  {page===4?<><Table head={['지표','전략','자체 기준']} rows={[['연 변동성',pct(a.vol),pct(b.vol)],['최대 낙폭',pct(a.mdd),pct(b.mdd)],['1일 VaR 95%',pct(-quantile[n-1]),pct(-[...b.ret].sort((x,y)=>x-y)[n-1])],['CVaR 95%',pct(-sum(quantile.slice(0,n))/n),pct(-sum([...b.ret].sort((x,y)=>x-y).slice(0,n))/n)]]}/><p>선택 구간의 일별 손실 기준입니다. CVaR는 손실이 가장 큰 {n}일의 평균입니다.</p></>:<>{rank.slice(0,5).map(r=><div key={r.code} className="effect"><span>{name(r.code)}</span><div><i style={{width:Math.abs(r.con/rank[0].con)*100+'%',background:loss?'#4c75c5':'#079780'}}/></div><b className={tone(r.con)}>{pp(r.con)}</b></div>)}<p>종목별 기여도에서 자체 기준 기여도를 뺀 값입니다. 거래비용 차이는 별도로 집계합니다.</p></>}
  </section></div>}
  {page===0&&<section><div className="row"><h2>보유 비중 상위 5종목 <small>{end} 종가 기준</small></h2><button className="more" onClick={()=>jump(2)}>리밸런싱 보기 →</button></div><Table head={['종목','전략 비중','자체 기준 비중','비중 차이','초과수익 기여']} rows={holdings.slice(0,5).map(r=>[stock(r.code),pct(r.w),pct(r.w-r.gap),pp(r.gap),<b className={tone(r.con)}>{pp(r.con)}</b>])}/></section>}
- {page===1&&<section><h2>종목 선정과 비중 결정</h2><p>월 첫 거래일에 시가총액 상위 50종목 중 127거래일 종가와 당일 시가가 있는 종목을 선별합니다. {id==='blend'?'모멘텀과 저변동성의 순위 점수를 절반씩 합칩니다.':id==='stable'?'변동성이 작을수록 높은 점수를 부여합니다.':'모멘텀이 클수록 높은 점수를 부여합니다.'} 시총 비중에 0.5~1.5배를 곱하고 합계를 100%로 맞춥니다.</p>
+ {page===1&&<section><h2>종목 선정과 비중 결정</h2><p>월 첫 거래일에 시가총액 상위 50종목 중 127거래일 종가와 당일 시가와 거래량이 있는 종목을 선별합니다. {id==='blend'?'모멘텀과 저변동성의 순위 점수를 절반씩 합칩니다.':id==='stable'?'변동성이 작을수록 높은 점수를 부여합니다.':'모멘텀이 클수록 높은 점수를 부여합니다.'} 시총 비중에 0.5~1.5배를 곱하고 합계를 100%로 맞춥니다.</p>
  <div className="row"><h2>팩터 순위 <small>{ranked.length}종목</small></h2><input placeholder="종목명 또는 코드" aria-label="종목 검색" value={search} onChange={e=>find(e.target.value)}/></div>
  <Table head={['종목','모멘텀','변동성','점수 / 100','시총 비중','목표 비중']} rows={ranked.filter(match).map(r=>[stock(r[0]),pct(r[4]!),pct(r[5]!),(100*r[6]!).toFixed(1),pct(r[3]),pct(r[2])])}/></section>}
  {page===2&&<section><div className="row"><h2>체결 전후 비중</h2><input placeholder="종목명 또는 코드" aria-label="종목 검색" value={search} onChange={e=>find(e.target.value)}/></div><p>매수·매도 합계 {pct(trade.turnover)}　·　매매비용 {pct(trade.cost)}　·　시가 기준 자산 대비</p>
@@ -131,7 +131,7 @@ export default function App(){
  </main>
  {info&&<div className="cover" onClick={()=>explain(false)}><section role="dialog" aria-modal="true" aria-label="산출 기준" onClick={e=>e.stopPropagation()}><div className="row"><h2>산출 기준</h2><button className="outline" onClick={()=>explain(false)}>닫기 ×</button></div>
  <h3>자체 기준</h3><p>월 첫 거래일 KOSPI 시가총액 상위 50종목(우선주 포함) 중 적격 종목을 시총가중으로 보유합니다. 공식 KOSPI200과 다릅니다. 첫 거래일 종가까지 관측하고 다음 거래일 시가에 매매합니다.</p>
- <h3>팩터와 체결</h3><p>모멘텀은 126거래일 전부터 21거래일 전까지의 수익률, 저변동성은 최근 63일 일별 변동성의 연율 환산값을 사용합니다. 매수·매도 각각 10bp의 비용을 가정하고 소수점 매매를 허용합니다. 시가가 없는 기존 보유분은 유지합니다.</p>
+ <h3>팩터와 체결</h3><p>모멘텀은 126거래일 전부터 21거래일 전까지의 수익률, 저변동성은 최근 63일 일별 변동성의 연율 환산값을 사용합니다. 매수·매도 각각 10bp의 비용을 가정하고 소수점 매매를 허용합니다. 시가가 없거나 거래량이 0인 기존 보유분은 유지합니다.</p>
  <h3>성과 해석</h3><p>배당 재투자 추정 행을 제외한 가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 과거 모의운용 결과로 향후 성과를 보장할 수 없습니다.</p><p>자료　KRX 월초 시가총액 · pykrx 수정 일봉<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
  </>
 }

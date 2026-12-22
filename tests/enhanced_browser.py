@@ -9,11 +9,11 @@ with sync_playwright() as w:
     p.goto('http://127.0.0.1:8791/',wait_until='networkidle')
     p.set_default_timeout(4500)
     p.get_by_role('button',name='지수 강화').click()
-    for i,v in enumerate(['161.82%','161.93%','150.82%']):
+    for i,v in enumerate(['114.20%', '114.37%', '103.65%']):
         p.locator('.enhChoices button').nth(i).click()
         p.get_by_text(v,exact=True).first.wait_for()
         assert p.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),width
-        assert p.locator('.enhBars i').count()==53
+        assert p.locator('.enhBars i').count()==60
         assert not errors
     p.locator('.enhChoices button').first.click()
     f=f'qa/etf{width}.png'
