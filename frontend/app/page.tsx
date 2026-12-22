@@ -1,5 +1,6 @@
 "use client"
 import {useState} from 'react'
+import study from './research.json'
 import source from './results.json'
 
 type Day=[string,number,number,number[]]
@@ -42,6 +43,27 @@ function Plot({a,b,dates}:{a:number[],b:number[],dates:string[]}){
  <polyline points={pts(a)} fill="none" stroke="#008c78" strokeWidth="2.6" strokeLinejoin="round"/>
  {j!==null&&<g><line x1={x(j)} x2={x(j)} y1="8" y2="233" stroke="#62718a"/>{[a,b].map((v,i)=><circle key={i} cx={x(j)} cy={y(v[j])} r="4" fill={i?'#899cba':'#008c78'}/>)}</g>}</svg>
  {j!==null&&<div className="tip" style={{left:Math.min(68,Math.max(0,x(j)/8-12))}}>{j===0?'시작 기준':dates[j]}<br/>전략　{pct(a[j])}<br/>비교군 {pct(b[j])}</div>}</div>
+}
+function Validation({id}:{id:string}){
+ const selected=study.runs[id as keyof typeof study.runs]
+ const benchmark=study.runs.base
+ const kospi=study.index['1001'], large=study.index['1028']
+ const labels={full:'기본 전략',cap:'목표 비중 차이 ±2%p',common:'삼성전자 보통주 제외',both:'보통주·우선주 모두 제외',income:'배당 재투자 추정'}
+ return <section>
+   <h2>비교 기준에 따른 성과 차이</h2>
+   <p>전체 기간 고정 · 2022.01.04 시가 ~ 2026.12.21 종가</p>
+   <p>전략 {pct(selected.tests.full)}　·　자체 비교군 대비 <b>{pp(selected.tests.full-benchmark.tests.full)}</b>　·　KOSPI 200 대비 <b>{pp(selected.tests.full-large.total)}</b></p>
+   <details open><summary>종목 비중과 배당 가정 변경</summary>
+   <Table head={['조건','전략','자체 비교군','차이']} rows={(Object.keys(labels) as (keyof typeof labels)[]).map(k=>{
+      const a=selected.tests[k], b=benchmark.tests[k]
+      return [labels[k],pct(a),pct(b),pp(a-b)]
+   })}/>
+   <p>각 조건은 따로 적용했습니다. 비중 제한은 월별 목표 비중에 적용하고, 삼성전자 제외 시 양쪽 모두 대체 종목 없이 다시 계산했습니다.</p>
+   <p>배당 추정은 Yahoo Finance {study.coverage}종목의 배당락일 자료로 세전 배당을 종가에 재투자한 경우입니다. 누락 가능성이 있으며 기본 성과는 가격 기준입니다.</p></details>
+   <details><summary>연도별 성과와 공식 가격지수 비교</summary>
+   <Table head={['연도','전략','자체 비교군','KOSPI 200','KOSPI']} rows={[...selected.annual.map((v,i)=>[2022+i,pct(v),pct(benchmark.annual[i]),pct(large.annual[i]),pct(kospi.annual[i])]),['누적',pct(selected.tests.full),pct(benchmark.tests.full),pct(large.total),pct(kospi.total)]]}/>
+   <p>KRX 가격지수에는 매매비용이 없습니다. 첫해와 마지막 해는 위 기간만 포함합니다. 같은 표본을 연도별로 나눈 결과입니다.</p></details>
+ </section>
 }
 function Table({head,rows}:{head:string[],rows:React.ReactNode[][]}){
  return <div className="scroll"><table><thead><tr>{head.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,k)=><td key={k}>{v}</td>)}</tr>)}</tbody></table>{!rows.length&&<p>조건에 맞는 종목이 없습니다.</p>}</div>
@@ -88,6 +110,7 @@ export default function App(){
  <Table head={['종목','모멘텀','변동성','점수 / 100','시총 비중','목표 비중']} rows={ranked.filter(match).map(r=>[stock(r[0]),pct(r[4]!),pct(r[5]!),(100*r[6]!).toFixed(1),pct(r[3]),pct(r[2])])}/></section>}
  {page===2&&<section><div className="row"><h2>체결 전후 비중</h2><input placeholder="종목명 또는 코드" aria-label="종목 검색" value={search} onChange={e=>find(e.target.value)}/></div><p>매수·매도 합계 {pct(trade.turnover)}　·　매매비용 {pct(trade.cost)}　·　시가 기준 자산 대비</p>
  <Table head={['종목','체결 전','체결 후','비중 변화','거래 구분']} rows={[...trade.rows].sort((a,b)=>b[2]-a[2]).filter(match).map(r=>[stock(r[0]),pct(r[1]),pct(r[2]),pp(r[2]-r[1]),r[7]?'거래정지 유지':!r[2]?'편출':!r[1]?'편입':r[2]>r[1]?'확대':'축소'])}/></section>}
+ {page===3&&end==='2026-12-21'&&Math.abs(run.days[run.days.length-1][1]-1-study.runs[id as keyof typeof study.runs].tests.full)<1e-9&&<Validation id={id}/>}
  {page===3&&<section><h2>종목별 초과수익 기여도</h2><p>매매비용 차이 기여 {pp(b.fee-a.fee)} 포함 시 전체 초과수익률 {pp(a.total-b.total)}</p>
  <Table head={['종목','전략 기여','비교군 기여','차이']} rows={contrib.filter(r=>r.con!==0).map(r=>{const i=codes.indexOf(r.code);return [stock(r.code),pp(a.effects[i]),pp(b.effects[i]),pp(r.con)]})}/></section>}
  {page===4&&<section><h2>보유 집중도 <small>{end} 종가 기준</small></h2><p>상위 5종목 비중 {pct(sum(holdings.slice(0,5).map(x=>x.w)))}　·　전체 {holdings.length}종목</p><Table head={['종목','비중','비중 차이']} rows={holdings.slice(0,10).map(r=>[stock(r.code),pct(r.w),pp(r.gap)])}/></section>}
@@ -96,6 +119,6 @@ export default function App(){
  {info&&<div className="cover" onClick={()=>explain(false)}><section role="dialog" aria-modal="true" aria-label="산출 기준" onClick={e=>e.stopPropagation()}><div className="row"><h2>산출 기준</h2><button className="outline" onClick={()=>explain(false)}>닫기 ×</button></div>
  <h3>비교군</h3><p>월 첫 거래일 KOSPI 시가총액 상위 50종목(우선주 포함) 중 적격 종목을 시총가중으로 보유합니다. 공식 KOSPI200과 다릅니다. 첫 거래일 종가까지 관측하고 다음 거래일 시가에 매매합니다.</p>
  <h3>팩터와 체결</h3><p>모멘텀은 126거래일 전부터 21거래일 전까지의 수익률, 저변동성은 최근 63일 일별 변동성의 연율 환산값을 사용합니다. 매수·매도 각각 10bp의 비용을 가정하고 소수점 매매를 허용합니다. 시가가 없는 기존 보유분은 유지합니다.</p>
- <h3>성과 해석</h3><p>가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 과거 모의운용 결과로 향후 성과를 보장할 수 없습니다.</p><p>자료　KRX 월초 시가총액 · pykrx 수정 일봉<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
+ <h3>성과 해석</h3><p>배당 재투자 추정 행을 제외한 가격 수익률 기준으로 현금배당·세금은 별도로 반영하지 않았습니다. 초과수익은 동일 기간 누적수익률의 차이입니다. 변동성과 추적오차는 252거래일 기준입니다. 과거 모의운용 결과로 향후 성과를 보장할 수 없습니다.</p><p>자료　KRX 월초 시가총액 · pykrx 수정 일봉<br/>기간　{run.days[0][0]} ~ {end}</p></section></div>}
  </>
 }

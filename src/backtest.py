@@ -9,26 +9,26 @@ names=m.groupby('code').name.last().to_dict()
 dates=raw['005930'].index
 def panel(k):
     return pd.DataFrame({c:v[k] for c,v in sorted(raw.items())},index=dates).where(lambda t:t>0)
-op=panel('open')
-cl=panel('close')
+open_prices=panel('open')
+close_prices=panel('close')
 assert dates.is_unique and dates.is_monotonic_increasing
 signals={}
-for day,z in m.groupby('date'):
+for day,universe in m.groupby('date'):
     i=dates.get_loc(day)
-    z=z.set_index('code')
-    history=cl.loc[:day,z.index].tail(127)
-    assert len(history)==127 and len(z)==50 and z.index.is_unique
-    good=history.notna().all() & op.loc[day,z.index].notna()
+    universe=universe.set_index('code')
+    history=close_prices.loc[:day,universe.index].tail(127)
+    assert len(history)==127 and len(universe)==50 and universe.index.is_unique
+    good=history.notna().all() & open_prices.loc[day,universe.index].notna()
     h=history.loc[:,good]
-    mom=h.iloc[-22]/h.iloc[0]-1
-    vol=h.tail(64).pct_change(fill_method=None).iloc[1:].std()*np.sqrt(252)
+    momentum_return=h.iloc[-22]/h.iloc[0]-1
+    volatility=h.tail(64).pct_change(fill_method=None).iloc[1:].std()*np.sqrt(252)
     score=lambda x:(x.rank()-1)/(len(x)-1)
-    b=z.loc[h.columns,'marcap']
-    b=b/b.sum()
+    benchmark=universe.loc[h.columns,'marcap']
+    benchmark=benchmark/benchmark.sum()
     if i+1==len(dates):raise ValueError('Last signal requires another trading day')
-    signals[dates[i+1]]=(day,b,mom,vol,score(mom),score(-vol))
+    signals[dates[i+1]]=(day,benchmark,momentum_return,volatility,score(momentum_return),score(-volatility))
 def run(method):
-    pos=pd.Series(0.,index=cl.columns)
+    pos=pd.Series(0.,index=close_prices.columns)
     nav=1.
     out=[]
     trades=[]
@@ -36,17 +36,18 @@ def run(method):
         prior=pos.copy()
         cost=0.
         if date in signals:
-            d,b,mom,vol,a,l=signals[date]
-            factor={'blend':(a+l)/2,'momentum':a,'stable':l,'base':a*0+.5}[method]
-            target=b*(.5+factor)
+            signal_day,benchmark,momentum_return,volatility,momentum_rank,low_vol_rank=signals[date]
+            factor={'blend':(momentum_rank+low_vol_rank)/2,'momentum':momentum_rank,'stable':low_vol_rank,'base':momentum_rank*0+.5}[method]
+            target=benchmark*(.5+factor)
             target=target/target.sum()
-            price=op.loc[date]
+            price=open_prices.loc[date]
             locked=(pos>0)&price.isna()
             assert not price[target.index].isna().any(), ('Open unavailable',date)
-            at_open=pos*price.fillna(cl.loc[d]).fillna(0)
+            at_open=pos*price.fillna(close_prices.loc[signal_day]).fillna(0)
             total=at_open.sum() if pos.sum() else 1.
             free=total-at_open[locked].sum()
             old=at_open/total
+            # Costs reduce investable capital, which changes turnover. Solve for both.
             for _ in range(12):
                 new=target.reindex(pos.index,fill_value=0)*(free-cost)
                 new[locked]=at_open[locked]
@@ -55,15 +56,15 @@ def run(method):
             pos[locked]=prior[locked]
             assert abs(new.sum()+cost-total)<1e-9
             def val(x,c):return float(x[c]) if c in x else None
-            trades.append(dict(signal=str(d.date()),date=str(date.date()),cost=cost/total,
+            trades.append(dict(signal=str(signal_day.date()),date=str(date.date()),cost=cost/total,
                 turnover=(new-at_open).abs().sum()/total,rows=[
-                [c,old[c],new[c]/new.sum(),b.get(c,0),val(mom,c),val(vol,c),val(factor,c),bool(locked[c])]
+                [c,old[c],new[c]/new.sum(),benchmark.get(c,0),val(momentum_return,c),val(volatility,c),val(factor,c),bool(locked[c])]
                 for c in pos.index if old[c]>0 or new[c]>0]))
-            change=prior*(price-cl.loc[d])+pos*(cl.loc[date]-price)
-            change[locked]=prior[locked]*(cl.loc[date]-cl.loc[d])[locked]
+            change=prior*(price-close_prices.loc[signal_day])+pos*(close_prices.loc[date]-price)
+            change[locked]=prior[locked]*(close_prices.loc[date]-close_prices.loc[signal_day])[locked]
         else:
-            change=pos*(cl.loc[date]-last)
-        last=cl.loc[date]
+            change=pos*(close_prices.loc[date]-last)
+        last=close_prices.loc[date]
         assert last[pos>0].notna().all(), (date, last[(pos>0)&last.isna()].index.tolist())
         holdings=(pos*last).fillna(0)
         value=holdings.sum()

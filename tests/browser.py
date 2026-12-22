@@ -22,6 +22,13 @@ with sync_playwright() as w:
         p.locator('select').first.select_option(v)
     for i in range(5):
         p.locator('nav button').nth(i).click()
+        if i==3:
+            p.get_by_text('연도별 성과와 공식 가격지수 비교',exact=True).click()
+            for strategy in ('stable','momentum','blend'):
+                p.locator('select').first.select_option(strategy)
+                p.get_by_text('비교 기준에 따른 성과 차이',exact=True).wait_for()
+            body=p.locator('body').inner_text()
+            assert '105.54%' in body and '125.13%' in body and '-1.29%p' in body
         if i in (1,2):
             p.locator('select').last.select_option('0')
             p.locator('input').fill('삼성전자')
