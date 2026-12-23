@@ -28,6 +28,31 @@ EXCHANGES = [('003450', '105560', 0.1907312, '2016-10-19', '2016-11-02'),
              ('000030', '316140', 1.0, '2019-02-13', '2019-03-05')]
 
 
+def holdings(day):
+    """KODEX 200 holdings file. On 2018-05-02 Samsung Electronics was suspended for its 50:1 split and the
+    fund file shows its value inside the KRW deposit line (27.9%). Restore it: keep the deposit at the
+    previous month's cash share and give the rest back to 005930."""
+    path = DATA/f'pdf/{day:%Y%m%d}_{SOURCE}.csv'
+    if f'{day:%Y%m%d}' != '20180502':
+        return path
+    fixed = DATA/'pdf_fixed'/path.name
+    if not fixed.exists():
+        frame = pd.read_csv(path, dtype=str)
+        prev = pd.read_csv(DATA/f'pdf/20180402_{SOURCE}.csv', dtype=str)
+        cap = frame.시가총액.astype(float)
+        cash = frame.구성종목명.isin(['원화예금', '원화현금'])
+        assert '005930' not in set(frame.티커) and cap[cash].sum()/cap.sum() > .25
+        prev_cap = prev.시가총액.astype(float)
+        share = prev_cap[prev.구성종목명.isin(['원화예금', '원화현금'])].sum()/prev_cap.sum()
+        keep = share*cap.sum()
+        row = frame[cash].iloc[[0]].copy()
+        row[['티커', '구성종목명', '계약수', '금액', '시가총액', '비중']] = ['005930', '삼성전자', '0', '0', str(cap[cash].sum()-keep), '']
+        frame.loc[cash, '시가총액'] = str(keep)
+        fixed.parent.mkdir(exist_ok=True)
+        pd.concat([frame, row]).to_csv(fixed, index=False)
+    return fixed
+
+
 def inputs():
     frames = {f.stem: pd.read_parquet(f) for f in (DATA/'ohlcv').glob('*.parquet')}
     cal = frames['005930'].index
@@ -48,13 +73,13 @@ def inputs():
     index = pd.read_csv(DATA/'index_1028.csv', index_col=0, parse_dates=True).loc[:cal[-1]]
     index.columns = ['시가', '고가', '저가', '종가', '거래량', '거래대금', '상장시가총액'][:len(index.columns)]
     # Signals come from the index calendar, so start it at the first replay month.
-    return (op, cl, vol, index.loc[START:], lambda day: DATA/f'pdf/{day:%Y%m%d}_{SOURCE}.csv'), events
+    return (op, cl, vol, index.loc[START:], holdings), events
 
 
 class HistoryStudy(IndexStudy):
-    def __init__(self):
+    def __init__(self, exclude=()):
         data, self.events = inputs()
-        super().__init__(data)
+        super().__init__(data, exclude)
         assert len(self.months) == 72 and self.months[0]['date'].startswith('2016-01')
 
 

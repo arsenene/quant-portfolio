@@ -56,3 +56,11 @@ for k, r in h['runs'].items():
         assert r['icci'][0] < r['ic'] < r['icci'][1], k
 assert h['runs']['base']['te'] < .005  # the replica tracks the index closely in the earlier period too
 print('history.index OK', 'blend %+.2f%%p IR %.2f IC %.3f' % (100*h['runs']['blend']['gap'], h['runs']['blend']['ir'], h['runs']['blend']['ic']))
+
+rb = json.loads((app/'index.robust.json').read_text(encoding='utf-8'))
+for k in ['base', 'blend', 'momentum', 'stable', 'limited']:
+    assert abs(rb['2022–2026']['full'][k]-e['rows'][k]['total']) < 1e-12, k
+    assert abs(rb['2016–2021']['full'][k]-h['runs'][k]['total']) < 1e-12, k
+for v in rb.values():
+    assert len(v['weight']) in (60, 72) and min(v['weight']) > .15
+print('index.robust OK', {p: round(100*(v['samsung']['blend']-v['samsung']['base']), 2) for p, v in rb.items()})

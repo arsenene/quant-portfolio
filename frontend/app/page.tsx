@@ -2,7 +2,7 @@
 import {useState} from 'react'
 import Enhanced from './Enhanced'
 import Diagnostics from './Diagnostics'
-import study from './research.json'
+import robust from './index.robust.json'
 import summary from './enhanced.json'
 import view from './index.view.json'
 
@@ -58,13 +58,12 @@ function Plot({a,b,c,dates,labels}:{a:number[],b:number[],c:number[],dates:strin
 function Table({head,rows}:{head:string[],rows:React.ReactNode[][]}){
  return <div className="scroll"><table><thead><tr>{head.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,k)=><td key={k}>{v}</td>)}</tr>)}</tbody></table>{!rows.length&&<p>조건에 맞는 종목이 없습니다.</p>}</div>
 }
-function Robustness(){
- const selected=study.runs.blend, benchmark=study.runs.base
- const labels={full:'기본 전략',cap:'목표 비중 차이 ±2%p',common:'삼성전자 보통주 제외',both:'보통주·우선주 모두 제외',income:'배당 재투자 추정'}
- return <section><h2>상위 50 기준 · 조건을 바꿔 다시 계산</h2>
- <p>같은 혼합 점수를 코스피 시총 상위 50종목(자체 기준: 시총가중)에 적용한 원 연구입니다. 2022.01.04 시가 ~ 2026.12.21 종가.</p>
- <Table head={['조건','전략','자체 기준','차이']} rows={(Object.keys(labels) as (keyof typeof labels)[]).map(k=>[labels[k],pct(selected.tests[k]),pct(benchmark.tests[k]),pp(selected.tests[k]-benchmark.tests[k])])}/>
- <p>각 조건은 따로 적용했습니다. 삼성전자 제외 시 양쪽 모두 대체 종목 없이 다시 계산했습니다. 배당 추정은 Yahoo Finance {study.coverage}종목의 배당락일 자료로 세전 배당을 재투자한 경우이며 누락 가능성이 있습니다.</p></section>
+function Robustness({id}:{id:Exclude<Mode,'base'>}){
+ const periods=Object.entries(robust)
+ return <section><h2>삼성전자를 빼도 초과수익이 남았을까?</h2>
+ <p>매월 KODEX 200 구성 종목에서 삼성전자를 빼고 나머지 비중을 다시 100%로 맞춘 뒤, 전략과 기본 복제를 모두 다시 계산했습니다. 점수 순위도 삼성전자를 뺀 종목끼리 매겼습니다. 기간 중 삼성전자의 월초 비중은 {pct(Math.min(...periods.flatMap(([,v])=>v.weight)))}~{pct(Math.max(...periods.flatMap(([,v])=>v.weight)))}였습니다.</p>
+ <Table head={['기간','조건','전략','기본 복제','차이']} rows={periods.flatMap(([label,v])=>(['full','samsung'] as const).map(k=>[label,k==='full'?'전체 종목':'삼성전자 제외',pct(v[k][id]),pct(v[k].base),<b key={k} className={tone(v[k][id]-v[k].base)}>{pp(v[k][id]-v[k].base)}</b>]))}/>
+ <p>KOSPI 200에는 우선주가 없어 보통주만 제외했습니다. 삼성전자를 뺀 기본 복제는 지수와 다른 포트폴리오이므로 KOSPI 200이 아니라 기본 복제와 비교합니다. 종목별 기여도(성과분석 탭)는 실제 보유에서 어느 종목이 수익을 냈는지를, 제외 실험은 그 종목이 없었을 때도 같은 결과가 나왔는지를 봅니다.</p></section>
 }
 export default function App(){
  const [page,go]=useState(0),[id,choose]=useState<Exclude<Mode,'base'>>('blend'),[range,period]=useState(4),[month,when]=useState(months.length-1),[search,find]=useState(''),[info,explain]=useState(false),[loss,flip]=useState(false),[all,expand]=useState(false)
@@ -104,8 +103,8 @@ export default function App(){
  <button className="more" onClick={()=>jump(3)}>성과분석 →</button>
  </div>}
  {page===5?<>
-  <p className="lead">종목 선정·성과 안정성·설정·비용·순차 검증과 2016~2021년 재현은 KODEX 200 기준 인핸스드 전략을 KOSPI 200과 비교했습니다. 출발점 비교의 조건별 재계산만 코스피 시총 상위 50종목 원 연구 결과입니다.{id==='limited'?' 비중 제한형은 혼합 전략의 검증 결과를 함께 봅니다.':''}</p>
-  <Diagnostics id={diagId} current={true} total={kodex.rows[diagId].total} lead={<><Enhanced/><Robustness/></>}/></>
+  <p className="lead">모든 검증은 KODEX 200 기준 인핸스드 전략으로 계산했습니다. 출발점 비교 카드의 상위 50은 같은 신호를 코스피 시총 상위 50종목에 적용한 원 연구로, 출발점에 따른 차이를 보여 주기 위해 함께 둡니다.{id==='limited'?' 비중 제한형은 혼합 전략의 검증 결과를 함께 봅니다.':''}</p>
+  <Diagnostics id={diagId} current={true} total={kodex.rows[diagId].total} lead={<><Enhanced/><Robustness id={id}/></>}/></>
  :<div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>}
  {perf&&<div className="metrics">{metrics.map(([l,v,d,t])=><div key={l as string}><span>{l}</span><strong className={tone(Number(t))}>{v}</strong><small>{d}</small></div>)}</div>}
  {perf&&<div className="grid"><section><div className="row"><h2>{page===4?'고점 대비 낙폭':'누적 수익률'}</h2>{legend}</div>

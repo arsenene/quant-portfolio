@@ -13,6 +13,8 @@ with sync_playwright() as w:
     page.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8791/',wait_until='networkidle')
     page.set_default_timeout(4000)
     page.get_by_role('button',name='전략검증').click()
+    body=page.locator('body').inner_text()
+    assert '삼성전자를 빼도 초과수익이 남았을까?' in body and '+10.20%p' in body and '-0.34%p' in body and '12.66%p' not in body
     for i,phrase in enumerate(['0.050','41개','+8.66%p','134.72%']):
         page.locator('.vnav button').nth(i+1).click()
         page.get_by_text(phrase,exact=False).first.wait_for()

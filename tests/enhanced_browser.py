@@ -19,8 +19,8 @@ with sync_playwright() as w:
         assert p.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),width
         assert p.locator('.enhBars i').count()==(0 if i==0 else 60)
         assert not errors
-    p.get_by_text('상위 50 기준 · 조건을 바꿔 다시 계산',exact=True).wait_for()
-    assert '+12.66%p' in p.locator('body').inner_text()
+    p.get_by_text('삼성전자를 빼도 초과수익이 남았을까?',exact=True).wait_for()
+    assert '+10.20%p' in p.locator('body').inner_text() and '+12.66%p' not in p.locator('body').inner_text()
     p.locator('.enhChoices button').first.click()
     f=f'qa/etf{width}.png'
     p.screenshot(path=f)

@@ -22,7 +22,7 @@ def default_inputs():
 
 
 class IndexStudy:
-    def __init__(self, inputs=None):
+    def __init__(self, inputs=None, exclude=()):
         op, cl, vol, index, holdings = inputs or default_inputs()
         # Price arrays run on the longer price calendar so the first signal has 126 days of history.
         full_cal = cl.index
@@ -40,7 +40,7 @@ class IndexStudy:
             s = full_cal.get_loc(day)
             frame = pd.read_csv(holdings(day), dtype=str).set_index('티커')
             w = frame.loc[~frame.구성종목명.isin(['원화현금', '원화예금']), '시가총액'].astype(float)
-            w = w[w > 0]
+            w = w[(w > 0) & ~w.index.isin(exclude)]
             ids = np.array([pos[c] for c in w.index])
             hist = self.cl[s-126:s+1, ids]
             full = (hist > 0).all(axis=0)
