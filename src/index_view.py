@@ -168,11 +168,14 @@ def main():
         names.update(dict(zip(df.티커, df.구성종목명)))
     out = dict(source=SOURCE, codes=codes, names=[names.get(c, c) for c in codes],
                index=[round(float(x), 10) for x in ref.values], ranges=RANGES,
-               months=compact_months(months, codes),
+               calendar=[[x['signal'], x['date']] for x in months],
                runs={m: dict(days=[[d, round(x, 12), round(f, 10)] for d, x, f in r['days']],
                              effects=[[round(x, 9) for x in e] for e in r['effects']],
                              fees=r['fees'], weights=[round(x, 9) for x in r['weights']]) for m, r in runs.items()})
-    (ROOT/'frontend/app/index.view.json').write_text(json.dumps(out, ensure_ascii=False, allow_nan=False, separators=(',', ':')), encoding='utf8')
+    dump = lambda x: json.dumps(x, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    (ROOT/'frontend/app/index.view.json').write_text(dump(out), encoding='utf8')
+    # Monthly stock detail is only used by the strategy and portfolio tabs; the page loads it on demand.
+    (ROOT/'frontend/app/index.months.json').write_text(dump(compact_months(months, codes)), encoding='utf8')
     print('days', len(days), 'codes', len(codes), {m: round(100*(nav[m].iloc[-1]-1), 2) for m in MODES})
 
 

@@ -10,6 +10,8 @@ import pandas as pd
 
 root = Path(__file__).resolve().parents[1]
 view = json.loads((root/'frontend/app/index.view.json').read_text(encoding='utf8'))
+view['months'] = json.loads((root/'frontend/app/index.months.json').read_text(encoding='utf8'))
+assert view['calendar'] == [[m['signal'], m['date']] for m in view['months']]
 summary = json.loads((root/'frontend/app/enhanced.json').read_text(encoding='utf8'))['069500']
 days = [d[0] for d in view['runs']['base']['days']]
 end = pd.Timestamp(days[-1])

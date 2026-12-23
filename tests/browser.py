@@ -27,7 +27,20 @@ with sync_playwright() as w:
             p.get_by_text('연도별 지수 대비 · 비용 민감도 · 신뢰구간',exact=True).click()
             body=p.locator('body').inner_text()
             assert '105.54%' in body and '+9.56%p' in body and '-0.12%p' in body
+            assert 'KOSPI 200 대비 누적 초과수익' in body and '초과수익 기여\n' not in body
+            p.locator('.plot').first.hover()
+            assert '%p' in p.locator('.tip').inner_text()
         if i in (1,2):
+            p.locator('tbody tr').first.wait_for()
+            assert p.locator('tbody tr').count()==20
+            button=p.get_by_text('종목 보기',exact=False).last
+            total=int(button.inner_text().split()[1].rstrip('종목'))
+            button.click()
+            assert p.locator('tbody tr').count()==total>150
+            p.get_by_text('상위 20종목만 보기',exact=True).click()
+            p.locator('input').fill('하이닉스')
+            assert p.locator('tbody tr').count()==1
+            p.locator('input').fill('')
             p.locator('select').last.select_option('0')
             p.locator('input').fill('삼성전자')
             assert p.locator('tbody tr').count()>0
