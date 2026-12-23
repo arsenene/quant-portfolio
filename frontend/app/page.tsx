@@ -104,7 +104,7 @@ export default function App(){
  <button className="more" onClick={()=>jump(3)}>성과분석 →</button>
  </div>}
  {page===5?<>
-  <p className="lead">종목 선정·성과 안정성·설정·비용·순차 검증은 KODEX 200 기준 인핸스드 전략을 KOSPI 200과 비교해 다시 계산했습니다. 출발점 비교의 조건별 재계산과 2016~2021년 재현은 코스피 시총 상위 50종목 원 연구 결과입니다.{id==='limited'?' 비중 제한형은 혼합 전략의 검증 결과를 함께 봅니다.':''}</p>
+  <p className="lead">종목 선정·성과 안정성·설정·비용·순차 검증과 2016~2021년 재현은 KODEX 200 기준 인핸스드 전략을 KOSPI 200과 비교했습니다. 출발점 비교의 조건별 재계산만 코스피 시총 상위 50종목 원 연구 결과입니다.{id==='limited'?' 비중 제한형은 혼합 전략의 검증 결과를 함께 봅니다.':''}</p>
   <Diagnostics id={diagId} current={true} total={kodex.rows[diagId].total} lead={<><Enhanced/><Robustness/></>}/></>
  :<div className="bar"><span>{perf?dates[1]+'  –  '+end+'　·　'+a.ret.length+'거래일':'신호일 '+trade.signal+'　→　체결일 '+trade.date}</span>{perf?picks:<select aria-label="리밸런싱 월" value={month} onChange={e=>when(+e.target.value)}>{months.map((m,i)=><option key={i} value={i}>{m.date.slice(0,7)} 리밸런싱</option>).reverse()}</select>}</div>}
  {perf&&<div className="metrics">{metrics.map(([l,v,d,t])=><div key={l as string}><span>{l}</span><strong className={tone(Number(t))}>{v}</strong><small>{d}</small></div>)}</div>}

@@ -19,7 +19,8 @@ with sync_playwright() as w:
         if i==0:
             assert '0.007 ~ 0.093' in page.locator('body').inner_text()
         if i==1:
-            page.get_by_text('이전 6년에도 같은 결과가 나왔을까? · 상위 50 원 연구',exact=True).wait_for()
+            assert '0.43 → 0.56' in page.locator('body').inner_text() and '73.39%' in page.locator('body').inner_text()
+            page.get_by_text('이전 6년에도 같은 결과가 나왔을까?',exact=True).wait_for()
         if i==3:
             page.get_by_text('후보별 학습·시험 결과 비교',exact=True).click()
             body=page.locator('body').inner_text()

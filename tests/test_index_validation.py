@@ -46,3 +46,13 @@ print('index.validation OK',
       'IC %.3f' % np.mean(d['runs']['blend']['ic']),
       'roll %d/48' % sum(x > 0 for x in d['runs']['blend']['rollingGap']),
       'WF %.2f%% vs %.2f%%' % (100*f['dynamic']['total'], 100*f['fixed']['total']))
+
+h = json.loads((app/'history.index.json').read_text(encoding='utf-8'))
+assert h['months'] == 72 and h['start'].startswith('2016-01') and h['end'] == '2021-12-30'
+for k, r in h['runs'].items():
+    assert abs(r['base']-h['index']) < 1e-12 and abs(r['gap']-(r['total']-r['base'])) < 1e-12, k
+    assert len(r['annual']) == 6
+    if 'ic' in r:
+        assert r['icci'][0] < r['ic'] < r['icci'][1], k
+assert h['runs']['base']['te'] < .005  # the replica tracks the index closely in the earlier period too
+print('history.index OK', 'blend %+.2f%%p IR %.2f IC %.3f' % (100*h['runs']['blend']['gap'], h['runs']['blend']['ir'], h['runs']['blend']['ic']))

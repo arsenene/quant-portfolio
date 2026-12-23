@@ -15,10 +15,15 @@ from validation import summary, bootstrap, select, LOOKBACKS, VOL_WINDOWS, CANDI
 SOURCE = '069500'
 
 
+def default_inputs():
+    op, cl, vol = prices()
+    index = pd.read_csv(SRC/'index_1028.csv', index_col=0, parse_dates=True)
+    return op, cl, vol, index, lambda day: RAW/f'replication/{day:%Y%m%d}_{SOURCE}.csv'
+
+
 class IndexStudy:
-    def __init__(self):
-        op, cl, vol = prices()
-        index = pd.read_csv(SRC/'index_1028.csv', index_col=0, parse_dates=True)
+    def __init__(self, inputs=None):
+        op, cl, vol, index, holdings = inputs or default_inputs()
         # Price arrays run on the longer price calendar so the first signal has 126 days of history.
         full_cal = cl.index
         assert full_cal[-1] == index.index[-1] and index.index.isin(full_cal).all()
@@ -33,7 +38,7 @@ class IndexStudy:
         pos = {c: i for i, c in enumerate(self.codes)}
         for k, day in enumerate(signals):
             s = full_cal.get_loc(day)
-            frame = pd.read_csv(RAW/f'replication/{day:%Y%m%d}_{SOURCE}.csv', dtype=str).set_index('티커')
+            frame = pd.read_csv(holdings(day), dtype=str).set_index('티커')
             w = frame.loc[~frame.구성종목명.isin(['원화현금', '원화예금']), '시가총액'].astype(float)
             w = w[w > 0]
             ids = np.array([pos[c] for c in w.index])

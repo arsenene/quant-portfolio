@@ -1,8 +1,6 @@
 import {useState,type ReactNode} from 'react'
-import benchmarks from './benchmarks.json'
 import data from './index.validation.json'
-import top from './validation.json'
-import history from './history.json'
+import history from './history.index.json'
 import './diagnostics.css'
 
 const fmt=(x:number,n=2)=>x.toFixed(n)
@@ -50,9 +48,7 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
  const [tab,show]=useState(0)
  const r=data.runs[id as keyof typeof data.runs]
  const f=data.forward
- const bounds=benchmarks.ci[id as keyof typeof benchmarks.ci]
- const past=history.runs[id as keyof typeof history.runs]
- const recent=top.runs[id as keyof typeof top.runs]
+ const past=history.runs[id as 'blend'|'momentum'|'stable']
  const split=data.split
  const picked=split.rows.find(x=>x.weight===split.weight)!
  const cells=data.grid.flat(),low=Math.min(...cells),high=Math.max(...cells)
@@ -76,14 +72,13 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
    <h2>투자 시작 시점을 바꿔도 결과가 유지됐을까?</h2>
    <p>첫 투자일부터 시작해 한 달씩 옮긴 12개월 구간 중 {wins(r.rollingGap)}개가 KOSPI 200을 앞섰습니다. 총 {r.rollingGap.length}개 구간은 서로 겹치므로 독립적인 성공 확률로 해석할 수 없습니다.</p>
    <div className="vgrid">{[r.rollingGap,r.rollingTE].map((values,i)=><section key={i}><Chart values={values} labels={data.months.slice(11,-1)} unit={i?pct:pp} title={i?'12개월 추적오차 · 연율':'12개월 누적 초과수익률'} kind={i?'line':'bar'}/></section>)}</div>
-   <section><h2>이전 6년에도 같은 결과가 나왔을까? · 상위 50 원 연구</h2>
-   <p>2016~2021년에는 KODEX 200 구성 자료가 없어 코스피 시총 상위 50종목(자체 기준: 시총가중)으로 비교합니다. 위 KOSPI 200 결과와 직접 비교할 수 없습니다. 평균 Rank IC의 95% 신뢰구간은 2016~2021년 {bounds[0].map(v=>v.toFixed(3)).join(' ~ ')}, 2022~2026년 {bounds[1].map(v=>v.toFixed(3)).join(' ~ ')}입니다. 구간에 0이 포함되면 예측력의 방향을 단정하기 어렵습니다. 월별 IC를 3개월씩 묶어 5,000회 재표집했습니다.</p>
-   <p>동일한 규칙으로 2016~2021년을 별도 재현했습니다. 정보비율은 <b>{ir(past.ir)} → {ir(recent.ir)}</b>, 평균 순위 상관계수는 <b>{fmt(past.ic,3)} → {fmt(avg(recent.ic),3)}</b>였습니다.</p>
-   <Matrix head={['기간','전략','자체 기준','초과수익','추적오차','정보비율']} rows={[past,recent].map((x,i)=>[i?'2022–2026':'2016–2021',pct(x.total),pct(x.base),pp(x.gap),pct(x.te),ir(x.ir)])}/>
-   <p>각 기간은 현금에서 독립적으로 시작했습니다. 누적수익은 기간 길이의 영향을 받습니다. 이전 6년은 규칙을 정한 뒤 과거로 거슬러 확인한 구간입니다.</p>
+   <section><h2>이전 6년에도 같은 결과가 나왔을까?</h2>
+   <p>같은 규칙을 2016~2021년 KODEX 200 월초 구성 비중에 적용해 KOSPI 200과 비교했습니다. 정보비율은 <b>{ir(past.ir)} → {ir(r.ir)}</b>, 평균 순위 상관계수는 <b>{fmt(past.ic,3)} → {fmt(avg(r.ic),3)}</b>였습니다. 95% 구간은 2016~2021년 {past.icci.map(v=>fmt(v,3)).join(' ~ ')}, 2022~2026년 {r.icci.map(v=>fmt(v,3)).join(' ~ ')}입니다.</p>
+   <Matrix head={['기간','전략','KOSPI 200','초과수익','추적오차','정보비율']} rows={[past,r].map((x,i)=>[i?'2022–2026':'2016–2021',pct(x.total),pct(x.base),pp(x.gap),pct(x.te),ir(x.ir)])}/>
+   <p>각 기간은 현금에서 독립적으로 시작했습니다. 누적수익은 기간 길이의 영향을 받습니다. 이전 6년은 규칙을 정한 뒤 과거로 거슬러 확인한 구간입니다. 같은 기간 기본 복제는 지수 대비 {pp(history.runs.base.gap)}였습니다.</p>
    <details><summary>이전 기간의 연도별 초과수익과 자료 처리</summary>
-   <Matrix head={['연도','자체 기준 대비']} rows={past.annual.map((x,i)=>[String(2016+i),pp(x)])}/>
-   <p>{history.start} ~ {history.end} · {history.months}회 리밸런싱 · {history.stocks}종목. 다음 매매일 시가가 없는 {past.skip}건은 순위 분석에서 제외했습니다. 2019년 우리은행 보유분은 1대1 주식 이전을 반영해 우리금융지주 가격으로 다음 리밸런싱까지 평가했습니다.</p></details></section>
+   <Matrix head={['연도','KOSPI 200 대비']} rows={past.annual.map((x,i)=>[String(2016+i),pp(x)])}/>
+   <p>{history.start} ~ {history.end} · {history.months}회 리밸런싱 · {history.stocks}종목. 다음 매매일 시가가 없는 {past.skip}건은 순위 분석에서 제외했습니다. 현대증권(KB금융 주식교환), 미래에셋증권(미래에셋대우 합병), LG생명과학(LG화학 합병) 보유분은 효력일부터 존속회사 가격에 교환비율을 곱해 평가하고, 신주 상장 후 첫 월간 매매일에 매도했습니다. 우리은행 보유분은 우리금융지주 상장일부터 같은 방식으로 평가했습니다. 거래가 정지된 종목은 매매를 보류하고 직전 종가로 평가했습니다.</p></details></section>
    <section><details><summary>월평균 초과수익의 불확실성 · 2022년 이후</summary><p>완결된 59개 월간 수익률 차이의 평균은 <b>{pp(r.mean)}</b>입니다. 연속된 월을 묶어 5,000회 재추출했습니다.</p>
    <Matrix head={['블록 길이','하위 2.5%','상위 2.5%']} rows={r.ci.map((x,i)=>[i?'6개월':'3개월',pp(x[0]),pp(x[1])])}/>
    <p>원형 블록 부트스트랩으로 얻은 표본 평균의 범위입니다. 미래 수익률의 예상 범위가 아닙니다. 이동 구간과 재추출에서는 미완결인 2026년 12월을 제외했습니다.</p></details></section>

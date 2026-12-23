@@ -55,9 +55,18 @@ KOSPI 200을 복제하는 기본 포트폴리오(KODEX 200의 월초 주식 편�
 
 KODEX 200 기준 혼합 점수의 평균 순위 상관계수(Rank IC)는 0.050(95% 구간 0.007~0.093)으로, 상위 50 원 연구의 0.101보다 약했습니다. 12개월 이동 구간 48개 중 41개에서 KOSPI 200을 앞섰지만 구간이 서로 겹쳐 독립적인 확률로 볼 수 없습니다. 2022~2024년으로 고른 50:50 배합은 2025~2026년 시험에서 지수 대비 +4.25%p, 정보비율 0.56이었습니다. 6개월마다 배합을 다시 고르는 순차 검증은 누적 134.04%로 고정 50:50(134.72%)보다 누적수익·추적오차·정보비율이 모두 낮았습니다. 전체 결과를 확인한 뒤 수행한 사후 검증입니다.
 
-KODEX 200 구성 자료가 없는 2016~2021년은 상위 50 원 연구로만 재현했습니다. 혼합 점수 IC는 2016~2021년 0.022(95% 구간에 0 포함), 2022~2026년 0.101이었습니다.
+같은 규칙을 2016~2021년 KODEX 200 구성 비중에 적용하면 혼합 전략은 KOSPI 200(+68.49%) 대비 +4.90%p, 추적오차 1.14%, 정보비율 0.43이었습니다. 기본 복제는 +1.42%p(추적오차 0.30%)였습니다. 다만 이 기간 혼합 점수의 평균 IC는 0.005(95% 구간 −0.027~0.040)로 순위 예측력을 확인할 수 없었고, 모멘텀 단독 IC는 −0.029로 음수였습니다. 초과수익이 기간을 넘어 유지됐지만 그 원천이 종목 순위 예측인지는 단정할 수 없습니다.
 
-[인핸스드 검증](research/enhanced.md#전략-검증-kodex-200-기준-kospi-200-대비) · [원 연구 검증](research/validation.md) · [검증 코드](src/index_validation.py) · [이전 구간 재현](src/history_check.py)
+| 2016~2021 · KODEX 200 기준 | 누적수익률 | KOSPI 200 대비 | 추적오차 | 정보비율 | 평균 IC |
+|---|---:|---:|---:|---:|---:|
+| 기본 복제 | 69.91% | +1.42%p | 0.30% | — | — |
+| 혼합 | 73.39% | +4.90%p | 1.14% | 0.43 | 0.005 |
+| 모멘텀 | 70.61% | +2.12%p | 1.71% | 0.14 | −0.029 |
+| 저변동성 | 74.76% | +6.27%p | 1.59% | 0.38 | 0.029 |
+
+상위 50 원 연구의 혼합 점수 IC는 2016~2021년 0.022, 2022~2026년 0.101이었습니다.
+
+[인핸스드 검증](research/enhanced.md#전략-검증-kodex-200-기준-kospi-200-대비) · [원 연구 검증](research/validation.md) · [검증 코드](src/index_validation.py) · [이전 구간 재현](src/history_index.py)
 
 ## 시세 대조와 수정
 
@@ -127,6 +136,8 @@ python src/benchmarks.py
 python src/matched.py
 python src/index_view.py
 python src/index_validation.py
+python src/history_index_inputs.py
+python src/history_index.py
 npm.cmd --prefix frontend run build
 ```
 
@@ -143,6 +154,7 @@ npm.cmd --prefix frontend run build
 | [research.py](src/research.py) | 기본 전략 재현, 종목 제외, 비중 제한, 배당 민감도 |
 | [validation.py](src/validation.py) | 상위 50 원 연구의 IC·분위, 이동 구간, 민감도, 순차 검증 |
 | [index_validation.py](src/index_validation.py) | 전략검증 탭: KODEX 200 기준 같은 검증 (KOSPI 200 대비) |
+| [history_index.py](src/history_index.py) | 2016~2021년 KODEX 200 기준 재현 (자료 수집: history_index_inputs.py) |
 | [matched.py](src/matched.py) | KOSPI 200 인핸스드 비교 (KODEX·TIGER 200 비중 기준) |
 | [audit_prices.py](src/audit_prices.py) | 수정 일봉과 KRX 일별 시세 대조·연결 |
 | [index_view.py](src/index_view.py) | 메인 화면용 KODEX 200 기준 상세 결과(월별 매매·종목 기여) |
