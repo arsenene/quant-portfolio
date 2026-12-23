@@ -1,3 +1,4 @@
+import sys
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from PIL import Image
@@ -9,18 +10,18 @@ with sync_playwright() as w:
     page=b.new_page(viewport={'width':width,'height':935})
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
-    page.goto('http://127.0.0.1:8791/',wait_until='networkidle')
+    page.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8791/',wait_until='networkidle')
     page.set_default_timeout(4000)
     page.get_by_role('button',name='전략검증').click()
     for i,phrase in enumerate(['0.101','43개','0.84','131.44%']):
-        page.locator('.vnav button').nth(i).click()
+        page.locator('.vnav button').nth(i+1).click()
         page.get_by_text(phrase,exact=False).first.wait_for()
         if i==1:
             page.get_by_text('이전 6년에도 같은 결과가 나왔을까?',exact=True).wait_for()
         if i==3:
             page.get_by_text('후보별 학습·시험 결과 비교',exact=True).click()
             assert '1.17' in page.locator('body').inner_text()
-        for key in ['stable','momentum','blend']:
+        for key in ['stable','momentum','limited','blend']:
             page.locator('select').first.select_option(key)
             assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
             body=page.locator('body').inner_text()
@@ -30,7 +31,7 @@ with sync_playwright() as w:
             page.screenshot(path=target,full_page=True)
             im=Image.open(target); im.thumbnail((760,720)); im.save(target)
     page.locator('nav button').first.click()
-    assert '103.65%' in page.locator('body').inner_text()
+    assert '114.20%' in page.locator('body').inner_text()
     assert not errors,errors
     print(width,'OK')
  b.close()

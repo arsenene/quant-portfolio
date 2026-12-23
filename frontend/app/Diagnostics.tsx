@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useState,type ReactNode} from 'react'
 import benchmarks from './benchmarks.json'
 import data from './validation.json'
 import history from './history.json'
@@ -9,7 +9,7 @@ const pct=(x:number)=>fmt(100*x)+'%'
 const pp=(x:number)=>(x>=0?'+':'')+fmt(100*x)+'%p'
 const avg=(a:number[])=>a.reduce((x,y)=>x+y,0)/a.length
 const wins=(a:number[])=>a.filter(x=>x>0).length
-const sections=['종목 선정','성과 안정성','설정·비용','순차 검증']
+const sections=['출발점 비교','종목 선정 · 상위 50','성과 안정성 · 상위 50','설정·비용 · 상위 50','순차 검증 · 상위 50']
 const month=(d:string)=>d.slice(2,7).replace('-','.')
 const ir=(x:number)=>fmt(x,2)
 
@@ -45,7 +45,7 @@ function Matrix({head,rows}:{head:string[],rows:string[][]}){
  <tbody>{rows.map((row,i)=><tr key={i}>{row.map((x,j)=><td key={j}>{x}</td>)}</tr>)}</tbody></table></div>
 }
 
-export default function Diagnostics({id,current,total}:{id:string,current:boolean,total:number}){
+export default function Diagnostics({id,current,total,lead}:{id:string,current:boolean,total:number,lead:ReactNode}){
  const [tab,show]=useState(0)
  const r=data.runs[id as keyof typeof data.runs]
  const f=data.forward
@@ -58,7 +58,8 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
    return <section>현재 운용 결과와 검증 표본이 다릅니다. 검증 자료를 다시 생성해 주세요.</section>
  return <div className="diag">
   <div className="vnav">{sections.map((s,i)=><button key={s} aria-pressed={tab===i} onClick={()=>show(i)}>{s}</button>)}</div>
-  {tab===0&&<>
+  {tab===0&&lead}
+  {tab===1&&<>
    <h2>높은 점수를 받은 종목이 다음 달에도 앞섰을까?</h2>
    <p>매월 종목 점수 순위와 다음 리밸런싱까지의 수익률 순위를 비교했습니다. 순위 상관계수(Rank IC)가 양수이면 높은 점수와 높은 수익률이 함께 나타난 달입니다.</p>
    <div className="vgrid">
@@ -72,7 +73,7 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
    <Matrix head={['출발 비중','전략','자체 기준','초과수익','추적오차']} rows={[r,r.equal].map((x,i)=>[i?'동일가중':'시가총액 가중',pct(x.total),pct(x.base),pp(x.gap),pct(x.te)])}/>
    <p>같은 종목과 점수를 사용해 출발 비중만 바꿨습니다. 각 행의 자체 기준에도 같은 출발 비중을 적용했습니다. 전 기간 누적, 매매금액당 비용 0.1%입니다.</p></section>
   </>}
-  {tab===1&&<>
+  {tab===2&&<>
    <h2>투자 시작 시점을 바꿔도 결과가 유지됐을까?</h2>
    <p>첫 투자일부터 시작해 한 달씩 옮긴 12개월 구간 중 {wins(r.rollingGap)}개가 자체 기준을 앞섰습니다. 총 {r.rollingGap.length}개 구간은 서로 겹치므로 독립적인 성공 확률로 해석할 수 없습니다.</p>
    <div className="vgrid">{[r.rollingGap,r.rollingTE].map((values,i)=><section key={i}><Chart values={values} labels={data.months.slice(11,-1)} unit={i?pct:pp} title={i?'12개월 추적오차 · 연율':'12개월 누적 초과수익률'} kind={i?'line':'bar'}/></section>)}</div>
@@ -88,7 +89,7 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
    <Matrix head={['블록 길이','하위 2.5%','상위 2.5%']} rows={r.ci.map((x,i)=>[i?'6개월':'3개월',pp(x[0]),pp(x[1])])}/>
    <p>원형 블록 부트스트랩으로 얻은 표본 평균의 범위입니다. 미래 수익률의 예상 범위가 아닙니다. 이동 구간과 재추출에서는 미완결인 2026년 12월을 제외했습니다.</p></details></section>
   </>}
-  {tab===2&&<>
+  {tab===3&&<>
    <h2>설정값이나 비용을 바꾸면 성과가 얼마나 달라질까?</h2>
    <p>관측 기간과 배합은 혼합 전략을 중심으로 비교합니다. 거래비용 표에는 위에서 선택한 전략을 적용합니다.</p>
    <div className="vgrid"><section><h2>관측 기간별 정보비율 · 50:50 혼합</h2>
@@ -101,7 +102,7 @@ export default function Diagnostics({id,current,total}:{id:string,current:boolea
    <p>같은 표본에서 설정을 비교했습니다. 가장 높은 값이 향후에도 최적이라는 근거는 없습니다.</p></section></div>
    <section><h2>거래비용별 누적 성과</h2><Matrix head={['매수·매도 각각','전략','자체 기준','차이']} rows={r.costs.map(x=>[x.bp+'bp',pct(x.total),pct(x.base),pp(x.gap)])}/><p>기본값 10bp는 매매금액의 0.1%입니다. 양쪽에 같은 요율을 적용해 매월 체결 수량까지 다시 계산했습니다.</p></section>
   </>}
-  {tab===3&&<>
+  {tab===4&&<>
    <h2>과거 성과로 배합을 바꾸면 고정 배합보다 나았을까?</h2>
    <p>모멘텀 비중 0·25·50·75·100% 중 과거 정보비율이 가장 높은 배합을 선택했습니다. 전체 기간을 본 뒤 설계한 모의 검증입니다. 상단 전략 선택과 무관합니다.</p>
    <section><h2>한 번 선택한 배합을 유지하면?</h2>
