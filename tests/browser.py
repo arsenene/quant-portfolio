@@ -32,12 +32,11 @@ with sync_playwright() as w:
             assert '%p' in p.locator('.tip').inner_text()
         if i in (1,2):
             p.locator('tbody tr').first.wait_for()
-            assert p.locator('tbody tr').count()==20
-            button=p.get_by_text('종목 보기',exact=False).last
-            total=int(button.inner_text().split()[1].rstrip('종목'))
-            button.click()
-            assert p.locator('tbody tr').count()==total>150
-            p.get_by_text('상위 20종목만 보기',exact=True).click()
+            assert p.locator('tbody tr').count()>150 and p.get_by_text('종목 보기',exact=False).count()==0
+            grid=p.locator('.tall')
+            assert grid.evaluate('e=>e.scrollHeight>e.clientHeight+100')
+            grid.evaluate('e=>e.scrollTop=e.scrollHeight')
+            assert p.locator('.tall thead th').first.evaluate('e=>e.getBoundingClientRect().top>=e.closest(".tall").getBoundingClientRect().top-1')
             p.locator('input').fill('하이닉스')
             assert p.locator('tbody tr').count()==1
             p.locator('input').fill('')

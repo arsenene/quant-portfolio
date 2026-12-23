@@ -55,8 +55,8 @@ function Plot({a,b,c,dates,labels,gap=false}:{a:number[],b:number[],c:number[],d
  {j!==null&&<g><line x1={x(j)} x2={x(j)} y1="8" y2="233" stroke="#62718a"/>{[a,b,c].map((v,i)=><circle key={i} cx={x(j)} cy={y(v[j])} r="4" fill={['#008c78','#899cba','#ab601c'][i]}/>)}</g>}</svg>
  {j!==null&&<div className="tip" style={{left:Math.min(68,Math.max(0,x(j)/8-12))}}>{j===0?'시작 기준':dates[j]}{[a,b,c].map((v,i)=><span key={i}><br/>{labels[i]}　{gap?pp(v[j]):pct(v[j])}</span>)}</div>}</div>
 }
-function Table({head,rows}:{head:string[],rows:React.ReactNode[][]}){
- return <div className="scroll"><table><thead><tr>{head.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,k)=><td key={k}>{v}</td>)}</tr>)}</tbody></table>{!rows.length&&<p>조건에 맞는 종목이 없습니다.</p>}</div>
+function Table({head,rows,tall=false}:{head:string[],rows:React.ReactNode[][],tall?:boolean}){
+ return <div className={tall?'scroll tall':'scroll'}><table><thead><tr>{head.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,k)=><td key={k}>{v}</td>)}</tr>)}</tbody></table>{!rows.length&&<p>조건에 맞는 종목이 없습니다.</p>}</div>
 }
 function Robustness({id}:{id:Exclude<Mode,'base'>}){
  const periods=Object.entries(robust)
@@ -66,7 +66,7 @@ function Robustness({id}:{id:Exclude<Mode,'base'>}){
  <p>KOSPI 200에는 우선주가 없어 보통주만 제외했습니다. 삼성전자를 뺀 기본 복제는 지수와 다른 포트폴리오이므로 KOSPI 200이 아니라 기본 복제와 비교합니다. 종목별 기여도(성과분석 탭)는 실제 보유에서 어느 종목이 수익을 냈는지를, 제외 실험은 그 종목이 없었을 때도 같은 결과가 나왔는지를 봅니다.</p></section>
 }
 export default function App(){
- const [page,go]=useState(0),[id,choose]=useState<Exclude<Mode,'base'>>('blend'),[range,period]=useState(4),[month,when]=useState(calendar.length-1),[wide,widen]=useState(false),[detail,load]=useState<IMonth[]|null>(null),[search,find]=useState(''),[info,explain]=useState(false),[loss,flip]=useState(false),[all,expand]=useState(false)
+ const [page,go]=useState(0),[id,choose]=useState<Exclude<Mode,'base'>>('blend'),[range,period]=useState(4),[month,when]=useState(calendar.length-1),[detail,load]=useState<IMonth[]|null>(null),[search,find]=useState(''),[info,explain]=useState(false),[loss,flip]=useState(false),[all,expand]=useState(false)
  const run=runs[id],days=run.days,end=days[days.length-1][0],limit=new Date(end)
  limit.setUTCMonth(limit.getUTCMonth()-[1,3,6,12,100][range])
  const start=days.findIndex(d=>d[0]>limit.toISOString().slice(0,10))
@@ -88,9 +88,7 @@ export default function App(){
  ['초과수익 · KOSPI 200',pp(a.total-c.total),'기본 복제 대비 '+pp(a.total-b.total),a.total-c.total],
  ['추적오차 · KOSPI 200',pct(te(a.ret,c.ret)),'기본 복제 '+pct(te(b.ret,c.ret)),0],
  ['최대 낙폭',pct(a.mdd),'KOSPI 200 '+pct(c.mdd),0]]
- function jump(p:number){go(p);find('');widen(false);window.scrollTo(0,0)}
- const cap=(list:Row[])=>search.trim()||wide?list:list.slice(0,20)
- const more=(list:Row[])=>!search.trim()&&list.length>20&&<button className="more" onClick={()=>widen(!wide)}>{wide?'상위 20종목만 보기':'전체 '+list.length+'종목 보기'}</button>
+ function jump(p:number){go(p);find('');window.scrollTo(0,0)}
  const loading=<p>월별 종목 자료를 불러오는 중입니다.</p>
  function stock(code:string){return <span className="stock">{name(code)} <small>{code}</small></span>}
  const match=(r:Row)=>(name(r[0])+r[0]).toLowerCase().includes(search.trim().toLowerCase())
@@ -124,9 +122,9 @@ export default function App(){
  {page===0&&<section><div className="row"><h2>보유 비중 상위 5종목 <small>{end} 종가 기준</small></h2><button className="more" onClick={()=>jump(2)}>리밸런싱 보기 →</button></div><Table head={['종목','전략 비중','기본 복제 비중','비중 차이','초과수익 기여']} rows={holdings.slice(0,5).map(r=>[stock(r.code),pct(r.w),pct(r.w-r.gap),pp(r.gap),<b key="b" className={tone(r.con)}>{pp(r.con)}</b>])}/></section>}
  {page===1&&<section><h2>종목 선정과 비중 결정</h2><p>월 첫 거래일 KODEX 200의 주식 편입 비중(원화예금·현금 제외)을 기본 비중으로 씁니다. {id==='stable'?'변동성이 작을수록 높은 점수를 부여합니다.':id==='momentum'?'모멘텀이 클수록 높은 점수를 부여합니다.':'모멘텀과 저변동성의 순위 점수를 절반씩 합칩니다.'} 기본 비중에 0.5~1.5배를 곱하고 합계를 100%로 맞춥니다.{id==='limited'?' 기본 비중과의 차이가 가장 큰 종목이 2%p가 되도록 모든 비중 차이를 같은 비율로 줄입니다.':''} 126거래일 이력이 없는 종목은 중립 점수(0.5)를 받습니다.</p>
  <div className="row"><h2>종목별 점수와 비중 조정 <small>조정 폭이 큰 순 · {ranked.length}종목 · 이력 부족 {tradeRows.length-ranked.length}종목 제외</small></h2><input placeholder="종목명 또는 코드" aria-label="종목 검색" value={search} onChange={e=>find(e.target.value)}/></div>
- {trade?<><Table head={['종목','모멘텀','변동성','점수 / 100','기본 비중','목표 비중','조정']} rows={cap(ranked.filter(match)).map(r=>[stock(r[0]),pct(r[4]!),pct(r[5]!),(100*r[6]!).toFixed(1),pct(r[3]),pct(r[2]),<b key="g" className={tone(r[2]-r[3])}>{pp(r[2]-r[3])}</b>])}/>{more(ranked.filter(match))}</>:loading}</section>}
+ {trade?<><Table head={['종목','모멘텀','변동성','점수 / 100','기본 비중','목표 비중','조정']} tall rows={ranked.filter(match).map(r=>[stock(r[0]),pct(r[4]!),pct(r[5]!),(100*r[6]!).toFixed(1),pct(r[3]),pct(r[2]),<b key="g" className={tone(r[2]-r[3])}>{pp(r[2]-r[3])}</b>])}/></>:loading}</section>}
  {page===2&&<section><div className="row"><h2>체결 전후 비중</h2><input placeholder="종목명 또는 코드" aria-label="종목 검색" value={search} onChange={e=>find(e.target.value)}/></div>{trade&&tradeRun?<><p>매수·매도 합계 {pct(tradeRun.turnover)}　·　매매비용 {pct(tradeRun.cost)}　·　시가 기준 자산 대비</p>
- <Table head={['종목','체결 전','체결 후','기본 비중','비중 차이','거래 구분']} rows={cap([...tradeRows].sort((u,v)=>v[2]-u[2]).filter(match)).map(r=>[stock(r[0]),pct(r[1]),pct(r[2]),pct(r[3]),pp(r[2]-r[3]),r[7]?'거래정지 유지':!r[2]?'편출':!r[1]?'편입':Math.abs(r[2]-r[1])<5e-7?'유지':r[2]>r[1]?'확대':'축소'])}/>{more(tradeRows)}</>:loading}</section>}
+ <Table head={['종목','체결 전','체결 후','기본 비중','비중 차이','거래 구분']} tall rows={[...tradeRows].sort((u,v)=>v[2]-u[2]).filter(match).map(r=>[stock(r[0]),pct(r[1]),pct(r[2]),pct(r[3]),pp(r[2]-r[3]),r[7]?'거래정지 유지':!r[2]?'편출':!r[1]?'편입':Math.abs(r[2]-r[1])<5e-7?'유지':r[2]>r[1]?'확대':'축소'])}/></>:loading}</section>}
  {page===3&&<section><h2>초과수익 분해 <small>전체 기간 · 혼합 전략</small></h2>
  <div className="enhMath">{[['기본 복제 − 지수',pp(kodex.rows.base.excess),'비용·비중 근사 차이'],['혼합 − 기본 복제',pp(kodex.rows.blend.total-kodex.rows.base.total),'팩터 조정 효과(비용 차이 포함)'],['혼합 − 지수',pp(kodex.rows.blend.excess),'최종 초과수익']].map(([l,v,s])=><div key={l}><small>{l}</small><b>{v}</b><small>{s}</small></div>)}</div>
  <h3>전략별 결과</h3>
