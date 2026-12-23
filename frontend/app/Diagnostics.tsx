@@ -1,6 +1,7 @@
 import {useState,type ReactNode} from 'react'
 import benchmarks from './benchmarks.json'
-import data from './validation.json'
+import data from './index.validation.json'
+import top from './validation.json'
 import history from './history.json'
 import './diagnostics.css'
 
@@ -9,7 +10,7 @@ const pct=(x:number)=>fmt(100*x)+'%'
 const pp=(x:number)=>(x>=0?'+':'')+fmt(100*x)+'%p'
 const avg=(a:number[])=>a.reduce((x,y)=>x+y,0)/a.length
 const wins=(a:number[])=>a.filter(x=>x>0).length
-const sections=['출발점 비교','종목 선정 · 상위 50','성과 안정성 · 상위 50','설정·비용 · 상위 50','순차 검증 · 상위 50']
+const sections=['출발점 비교','종목 선정','성과 안정성','설정·비용','순차 검증']
 const month=(d:string)=>d.slice(2,7).replace('-','.')
 const ir=(x:number)=>fmt(x,2)
 
@@ -51,6 +52,7 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
  const f=data.forward
  const bounds=benchmarks.ci[id as keyof typeof benchmarks.ci]
  const past=history.runs[id as keyof typeof history.runs]
+ const recent=top.runs[id as keyof typeof top.runs]
  const split=data.split
  const picked=split.rows.find(x=>x.weight===split.weight)!
  const cells=data.grid.flat(),low=Math.min(...cells),high=Math.max(...cells)
@@ -63,24 +65,21 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
    <h2>높은 점수를 받은 종목이 다음 달에도 앞섰을까?</h2>
    <p>매월 종목 점수 순위와 다음 리밸런싱까지의 수익률 순위를 비교했습니다. 순위 상관계수(Rank IC)가 양수이면 높은 점수와 높은 수익률이 함께 나타난 달입니다.</p>
    <div className="vgrid">
-   <section><h2>월별 순위 상관계수</h2><p>평균 <b>{fmt(avg(r.ic),3)}</b>　·　양수 {wins(r.ic)} / {r.ic.length}개월</p>
+   <section><h2>월별 순위 상관계수</h2><p>평균 <b>{fmt(avg(r.ic),3)}</b>　·　양수 {wins(r.ic)} / {r.ic.length}개월　·　95% 구간 {r.icci.map(v=>fmt(v,3)).join(' ~ ')}</p>
    <Chart key={id} values={r.ic} labels={data.dates.slice(0,-1)} unit={x=>fmt(x,3)} kind="bar" title="진입일 기준"/>
-   <p>초록은 양수, 주황은 음수입니다. 다음 체결일 시가가 없었던 {r.missing.length}건은 이 분석에서 제외했습니다.</p></section>
+   <p>초록은 양수, 주황은 음수입니다. 다음 체결일 시가가 없었던 {r.missing.length}건은 이 분석에서 제외했습니다. 신뢰구간은 월별 IC를 3개월씩 묶어 5,000회 재표집했으며, 0이 포함되면 예측력의 방향을 단정하기 어렵습니다. 126거래일 이력이 없는 신규 편입 종목은 제외했습니다.</p></section>
    <section><h2>점수별 월평균 수익률</h2><p>상위 − 하위 <b>{pp(r.quintiles[4]-r.quintiles[0])}</b></p>
    {r.quintiles.map((x,i)=><div className="vbar" key={i}><span>{['1 하위','2','3','4','5 상위'][i]}</span><i style={{width:Math.abs(x)/Math.max(...r.quintiles.map(Math.abs))*100+'%',background:x<0?'#cc644a':'#078d7b'}}/><b>{pct(x)}</b></div>)}
    <p>점수 구간별 동일가중 평균입니다. 거래비용·배당을 반영하지 않은 시가 간 수익률로, 실제 전략 손익과 다릅니다.</p></section></div>
-   <section><h2>비중을 정하는 방식이 달라지면?</h2>
-   <Matrix head={['출발 비중','전략','자체 기준','초과수익','추적오차']} rows={[r,r.equal].map((x,i)=>[i?'동일가중':'시가총액 가중',pct(x.total),pct(x.base),pp(x.gap),pct(x.te)])}/>
-   <p>같은 종목과 점수를 사용해 출발 비중만 바꿨습니다. 각 행의 자체 기준에도 같은 출발 비중을 적용했습니다. 전 기간 누적, 매매금액당 비용 0.1%입니다.</p></section>
   </>}
   {tab===2&&<>
    <h2>투자 시작 시점을 바꿔도 결과가 유지됐을까?</h2>
-   <p>첫 투자일부터 시작해 한 달씩 옮긴 12개월 구간 중 {wins(r.rollingGap)}개가 자체 기준을 앞섰습니다. 총 {r.rollingGap.length}개 구간은 서로 겹치므로 독립적인 성공 확률로 해석할 수 없습니다.</p>
+   <p>첫 투자일부터 시작해 한 달씩 옮긴 12개월 구간 중 {wins(r.rollingGap)}개가 KOSPI 200을 앞섰습니다. 총 {r.rollingGap.length}개 구간은 서로 겹치므로 독립적인 성공 확률로 해석할 수 없습니다.</p>
    <div className="vgrid">{[r.rollingGap,r.rollingTE].map((values,i)=><section key={i}><Chart values={values} labels={data.months.slice(11,-1)} unit={i?pct:pp} title={i?'12개월 추적오차 · 연율':'12개월 누적 초과수익률'} kind={i?'line':'bar'}/></section>)}</div>
-   <section><h2>이전 6년에도 같은 결과가 나왔을까?</h2>
-   <p>평균 Rank IC의 95% 신뢰구간은 2016~2021년 {bounds[0].map(v=>v.toFixed(3)).join(' ~ ')}, 2022~2026년 {bounds[1].map(v=>v.toFixed(3)).join(' ~ ')}입니다. 구간에 0이 포함되면 예측력의 방향을 단정하기 어렵습니다. 월별 IC를 3개월씩 묶어 5,000회 재표집했습니다.</p>
-   <p>동일한 규칙으로 2016~2021년을 별도 재현했습니다. 정보비율은 <b>{ir(past.ir)} → {ir(r.ir)}</b>, 평균 순위 상관계수는 <b>{fmt(past.ic,3)} → {fmt(avg(r.ic),3)}</b>였습니다.</p>
-   <Matrix head={['기간','전략','자체 기준','초과수익','추적오차','정보비율']} rows={[past,r].map((x,i)=>[i?'2022–2026':'2016–2021',pct(x.total),pct(x.base),pp(x.gap),pct(x.te),ir(x.ir)])}/>
+   <section><h2>이전 6년에도 같은 결과가 나왔을까? · 상위 50 원 연구</h2>
+   <p>2016~2021년에는 KODEX 200 구성 자료가 없어 코스피 시총 상위 50종목(자체 기준: 시총가중)으로 비교합니다. 위 KOSPI 200 결과와 직접 비교할 수 없습니다. 평균 Rank IC의 95% 신뢰구간은 2016~2021년 {bounds[0].map(v=>v.toFixed(3)).join(' ~ ')}, 2022~2026년 {bounds[1].map(v=>v.toFixed(3)).join(' ~ ')}입니다. 구간에 0이 포함되면 예측력의 방향을 단정하기 어렵습니다. 월별 IC를 3개월씩 묶어 5,000회 재표집했습니다.</p>
+   <p>동일한 규칙으로 2016~2021년을 별도 재현했습니다. 정보비율은 <b>{ir(past.ir)} → {ir(recent.ir)}</b>, 평균 순위 상관계수는 <b>{fmt(past.ic,3)} → {fmt(avg(recent.ic),3)}</b>였습니다.</p>
+   <Matrix head={['기간','전략','자체 기준','초과수익','추적오차','정보비율']} rows={[past,recent].map((x,i)=>[i?'2022–2026':'2016–2021',pct(x.total),pct(x.base),pp(x.gap),pct(x.te),ir(x.ir)])}/>
    <p>각 기간은 현금에서 독립적으로 시작했습니다. 누적수익은 기간 길이의 영향을 받습니다. 이전 6년은 규칙을 정한 뒤 과거로 거슬러 확인한 구간입니다.</p>
    <details><summary>이전 기간의 연도별 초과수익과 자료 처리</summary>
    <Matrix head={['연도','자체 기준 대비']} rows={past.annual.map((x,i)=>[String(2016+i),pp(x)])}/>
@@ -100,7 +99,7 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
    <section><h2>팩터 배합별 결과</h2><p>남은 비중은 저변동성 점수에 배분했습니다.</p>
    <Matrix head={['모멘텀','초과수익','추적오차','정보비율']} rows={data.mix.map(x=>[x.weight*100+'%',pp(x.gap),pct(x.te),ir(x.ir)])}/>
    <p>같은 표본에서 설정을 비교했습니다. 가장 높은 값이 향후에도 최적이라는 근거는 없습니다.</p></section></div>
-   <section><h2>거래비용별 누적 성과</h2><Matrix head={['매수·매도 각각','전략','자체 기준','차이']} rows={r.costs.map(x=>[x.bp+'bp',pct(x.total),pct(x.base),pp(x.gap)])}/><p>기본값 10bp는 매매금액의 0.1%입니다. 양쪽에 같은 요율을 적용해 매월 체결 수량까지 다시 계산했습니다.</p></section>
+   <section><h2>거래비용별 누적 성과</h2><Matrix head={['매수·매도 각각','전략','KOSPI 200','차이']} rows={r.costs.map(x=>[x.bp+'bp',pct(x.total),pct(x.base),pp(x.gap)])}/><p>기본값 10bp는 매매금액의 0.1%입니다. 요율마다 매월 체결 수량까지 다시 계산했습니다. 지수에는 비용이 없습니다.</p></section>
   </>}
   {tab===4&&<>
    <h2>과거 성과로 배합을 바꾸면 고정 배합보다 나았을까?</h2>
@@ -118,8 +117,8 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
    <p><b>초록 실선</b> 순차 선택　·　파란 점선 고정 50:50　·　월말 기준</p>
    <Chart values={f.series[0].map(x=>x-1)} compare={f.series[1].map(x=>x-1)} labels={[f.folds[0].start,...data.months.slice(24)]} unit={pct} title="누적 수익률"/>
    <Matrix head={['배합','누적수익','초과수익','추적오차','정보비율']} rows={[f.dynamic,f.fixed].map((x,i)=>[i?'고정 50:50':'순차 선택',pct(x.total),pp(x.gap),pct(x.te),ir(x.ir)])}/>
-   <p>자체 기준(시총가중) {pct(f.fixed.base)}. 시험 시작 시 모두 현금에서 출발하고, 이후 보유분을 이어받아 배합 변경 비용을 반영했습니다.</p>
-   <p>{(()=>{const d=f.folds.map(x=>x.gap-x.fixed),k=d.indexOf(Math.max(...d)),top=f.folds[k],rest=d.reduce((u,v)=>u+v,0)-d[k];return <>순차 선택의 고정 배합 대비 우위는 <b>{month(top.start)}–{month(top.end)}</b> 한 구간({pp(d[k])})에 집중됐습니다. 이 구간을 빼면 나머지 {d.length-1}개 구간 합계는 {pp(rest)}입니다. 추적오차와 정보비율은 고정 50:50이 더 나았습니다.</>})()}</p></section>
+   <p>같은 기간 KOSPI 200 {pct(f.fixed.base)}. 시험 시작 시 모두 현금에서 출발하고, 이후 보유분을 이어받아 배합 변경 비용을 반영했습니다.</p>
+   <p>{(()=>{const d=f.folds.map(x=>x.gap-x.fixed),k=d.indexOf(Math.max(...d)),top=f.folds[k],won=d.filter(x=>x>1e-9).length,lost=d.filter(x=>x<-1e-9).length,better=[f.dynamic.total>f.fixed.total,f.dynamic.te<f.fixed.te,f.dynamic.ir>f.fixed.ir],names=['누적수익','추적오차','정보비율'],fixedWins=names.filter((_,i)=>!better[i]);return <>순차 선택은 {d.length}개 시험 구간 중 {won}개에서 고정 배합보다 초과수익이 높았고 {lost}개에서 낮았습니다. 가장 큰 차이는 <b>{month(top.start)}–{month(top.end)}</b>({pp(d[k])})였습니다. 지수 변동이 큰 구간이 섞여 있어 구간별 차이를 더해 전체 우열을 판단할 수 없습니다. 이어 붙인 전체 성과는 {fixedWins.length?fixedWins.join('·')+(fixedWins.length===3?' 모두':'')+'에서 고정 50:50이 더 나았습니다.':'모든 지표에서 순차 선택이 더 나았습니다.'}</>})()}</p></section>
    <section><h2>시점별 선택 기록</h2><Matrix head={['학습 기간','시험 기간','모멘텀 비중','학습 정보비율','시험 초과수익','고정 초과수익']} rows={f.folds.map(x=>[month(x.train)+'–'+month(x.cut),month(x.start)+'–'+month(x.end),x.weight*100+'%',ir(x.trainIR),pp(x.gap),pp(x.fixed)])}/>
    <p>모멘텀 점수 비중 후보는 0·25·50·75·100%입니다. 마지막 시험은 12월 21일까지입니다. 전체 기간을 이미 살펴본 뒤 설계한 사후 워크포워드 검증이므로 완전히 미관측인 표본 외 성과로 볼 수 없습니다.</p></section>
   </>}

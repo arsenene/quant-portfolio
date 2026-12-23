@@ -53,9 +53,11 @@ KOSPI 200을 복제하는 기본 포트폴리오(KODEX 200의 월초 주식 편�
 
 ## 다른 기간에도 같은 결과가 나왔나?
 
-원 연구의 혼합 점수 평균 순위 상관계수(Rank IC)는 2016~2021년 0.022, 2022~2026년 0.101이었습니다. 3개월 블록 부트스트랩 95% 구간은 이전 기간에 0을 포함했습니다. 6개월마다 팩터 배합을 다시 고르는 순차 검증은 누적수익은 높았지만 우위가 2026년 상반기 한 구간에 집중됐고, 추적오차와 정보비율은 고정 배합이 나았습니다. 전체 결과를 확인한 뒤 수행한 사후 검증입니다.
+KODEX 200 기준 혼합 점수의 평균 순위 상관계수(Rank IC)는 0.050(95% 구간 0.007~0.093)으로, 상위 50 원 연구의 0.101보다 약했습니다. 12개월 이동 구간 48개 중 41개에서 KOSPI 200을 앞섰지만 구간이 서로 겹쳐 독립적인 확률로 볼 수 없습니다. 2022~2024년으로 고른 50:50 배합은 2025~2026년 시험에서 지수 대비 +4.25%p, 정보비율 0.56이었습니다. 6개월마다 배합을 다시 고르는 순차 검증은 누적 134.04%로 고정 50:50(134.72%)보다 누적수익·추적오차·정보비율이 모두 낮았습니다. 전체 결과를 확인한 뒤 수행한 사후 검증입니다.
 
-[전략검증 결과와 한계](research/validation.md) · [검증 코드](src/validation.py) · [이전 구간 재현](src/history_check.py)
+KODEX 200 구성 자료가 없는 2016~2021년은 상위 50 원 연구로만 재현했습니다. 혼합 점수 IC는 2016~2021년 0.022(95% 구간에 0 포함), 2022~2026년 0.101이었습니다.
+
+[인핸스드 검증](research/enhanced.md#전략-검증-kodex-200-기준-kospi-200-대비) · [원 연구 검증](research/validation.md) · [검증 코드](src/index_validation.py) · [이전 구간 재현](src/history_check.py)
 
 ## 시세 대조와 수정
 
@@ -103,6 +105,7 @@ Python 3.12 기준입니다. 다음 검사는 원천 시세나 계정 없이 실
 ```powershell
 python tests/verify.py
 python tests/test_index_view.py
+python tests/test_index_validation.py
 ```
 
 <details>
@@ -123,6 +126,7 @@ python src/validation.py
 python src/benchmarks.py
 python src/matched.py
 python src/index_view.py
+python src/index_validation.py
 npm.cmd --prefix frontend run build
 ```
 
@@ -137,7 +141,8 @@ npm.cmd --prefix frontend run build
 | [inputs.py](src/inputs.py) | 월별 투자 대상과 일봉 수집, 누락·중복 검사 |
 | [backtest.py](src/backtest.py) | 팩터 순위, 목표 비중, 체결, 일별 종목 손익 |
 | [research.py](src/research.py) | 기본 전략 재현, 종목 제외, 비중 제한, 배당 민감도 |
-| [validation.py](src/validation.py) | IC·분위, 이동 구간, 민감도, 순차 검증 |
+| [validation.py](src/validation.py) | 상위 50 원 연구의 IC·분위, 이동 구간, 민감도, 순차 검증 |
+| [index_validation.py](src/index_validation.py) | 전략검증 탭: KODEX 200 기준 같은 검증 (KOSPI 200 대비) |
 | [matched.py](src/matched.py) | KOSPI 200 인핸스드 비교 (KODEX·TIGER 200 비중 기준) |
 | [audit_prices.py](src/audit_prices.py) | 수정 일봉과 KRX 일별 시세 대조·연결 |
 | [index_view.py](src/index_view.py) | 메인 화면용 KODEX 200 기준 상세 결과(월별 매매·종목 기여) |
