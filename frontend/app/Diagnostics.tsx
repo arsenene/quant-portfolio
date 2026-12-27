@@ -8,7 +8,7 @@ const pct=(x:number)=>fmt(100*x)+'%'
 const pp=(x:number)=>(x>=0?'+':'')+fmt(100*x)+'%p'
 const avg=(a:number[])=>a.reduce((x,y)=>x+y,0)/a.length
 const wins=(a:number[])=>a.filter(x=>x>0).length
-const sections=['출발점 비교','종목 선정','성과 안정성','설정·비용','순차 검증']
+const sections=['투자 대상 비교','종목 선정 능력','기간별 성과','투자 조건 변경','과거 성과로 전략 선택']
 const month=(d:string)=>d.slice(2,7).replace('-','.')
 const ir=(x:number)=>fmt(x,2)
 
@@ -23,7 +23,7 @@ function Chart({values,labels,unit,kind='line',title,compare}:{
  const step=600/values.length,x=(i:number)=>(i+.5)*step
  const path=(series:number[])=>series.map((n,i)=>x(i)+','+y(n)).join(' ')
  return <div className="vchart">
-   <div><b>{title}</b><span>{labels[j]}　<strong>{unit(values[j])}</strong>{compare&&' / '+unit(compare[j])}</span></div>
+   <div><b>{title}</b><span>{labels[j].replaceAll('-','.')}　<strong>{unit(values[j])}</strong>{compare&&' / '+unit(compare[j])}</span></div>
    <svg viewBox="0 0 600 164" role="img" aria-label={title} preserveAspectRatio="none"
      onPointerMove={e=>{const rect=e.currentTarget.getBoundingClientRect();set(Math.min(values.length-1,Math.max(0,Math.floor((e.clientX-rect.left)*values.length/rect.width))))}}
      onPointerLeave={()=>set(null)}>
@@ -48,6 +48,7 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
  const [tab,show]=useState(0)
  const r=data.runs[id as keyof typeof data.runs]
  const f=data.forward
+ const highCostGap=r.costs.find(x=>x.bp===50)!.gap
  const past=history.runs[id as 'blend'|'momentum'|'stable']
  const split=data.split
  const picked=split.rows.find(x=>x.weight===split.weight)!
@@ -59,7 +60,7 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
   {tab===0&&lead}
   {tab===1&&<>
    <h2>높은 점수를 받은 종목이 다음 달에도 앞섰을까?</h2>
-   <p>매월 종목 점수 순위와 다음 리밸런싱까지의 수익률 순위를 비교했습니다. 순위 상관계수(Rank IC)가 양수이면 높은 점수와 높은 수익률이 함께 나타난 달입니다.</p>
+   <p>평균 순위 상관계수(IC)는 <b>{fmt(avg(r.ic),3)}</b>입니다. {r.icci[0]>0?'95% 구간이 0보다 높았습니다.':r.icci[1]<0?'95% 구간이 0보다 낮았습니다.':'95% 구간에 0이 포함돼 방향을 단정하기 어렵습니다.'} {r.quintiles.some((v,i)=>i>0&&v<r.quintiles[i-1])?'점수 구간별 수익률은 순서대로 오르지 않았습니다.':''}</p>
    <div className="vgrid">
    <section><h2>월별 순위 상관계수</h2><p>평균 <b>{fmt(avg(r.ic),3)}</b>　·　양수 {wins(r.ic)} / {r.ic.length}개월　·　95% 구간 {r.icci.map(v=>fmt(v,3)).join(' ~ ')}</p>
    <Chart key={id} values={r.ic} labels={data.dates.slice(0,-1)} unit={x=>fmt(x,3)} kind="bar" title="진입일 기준"/>
@@ -75,17 +76,17 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
    <section><h2>이전 6년에도 같은 결과가 나왔을까?</h2>
    <p>같은 규칙을 2016~2021년 KODEX 200 월초 구성 비중에 적용해 KOSPI 200과 비교했습니다. 정보비율은 <b>{ir(past.ir)} → {ir(r.ir)}</b>, 평균 순위 상관계수는 <b>{fmt(past.ic,3)} → {fmt(avg(r.ic),3)}</b>였습니다. 95% 구간은 2016~2021년 {past.icci.map(v=>fmt(v,3)).join(' ~ ')}, 2022~2026년 {r.icci.map(v=>fmt(v,3)).join(' ~ ')}입니다.</p>
    <Matrix head={['기간','전략','KOSPI 200','초과수익','추적오차','정보비율']} rows={[past,r].map((x,i)=>[i?'2022–2026':'2016–2021',pct(x.total),pct(x.base),pp(x.gap),pct(x.te),ir(x.ir)])}/>
-   <p>각 기간은 현금에서 독립적으로 시작했습니다. 누적수익은 기간 길이의 영향을 받습니다. 이전 6년은 규칙을 정한 뒤 과거로 거슬러 확인한 구간입니다. 같은 기간 기본 복제는 지수 대비 {pp(history.runs.base.gap)}였습니다.</p>
+   <p>각 기간은 현금에서 독립적으로 시작했습니다. 누적수익은 기간 길이의 영향을 받습니다. 이전 6년은 규칙을 정한 뒤 과거로 거슬러 확인한 구간입니다. 같은 기간 복제 포트폴리오는 지수 대비 {pp(history.runs.base.gap)}였습니다.</p>
    <details><summary>이전 기간의 연도별 초과수익과 자료 처리</summary>
    <Matrix head={['연도','KOSPI 200 대비']} rows={past.annual.map((x,i)=>[String(2016+i),pp(x)])}/>
-   <p>{history.start} ~ {history.end} · {history.months}회 리밸런싱 · {history.stocks}종목. 다음 매매일 시가가 없는 {past.skip}건은 순위 분석에서 제외했습니다. 현대증권(KB금융 주식교환), 미래에셋증권(미래에셋대우 합병), LG생명과학(LG화학 합병) 보유분은 효력일부터 존속회사 가격에 교환비율을 곱해 평가하고, 신주 상장 후 첫 월간 매매일에 매도했습니다. 우리은행 보유분은 우리금융지주 상장일부터 같은 방식으로 평가했습니다. 거래가 정지된 종목은 매매를 보류하고 직전 종가로 평가했습니다.</p></details></section>
+   <p>{history.start.replaceAll('-','.')} ~ {history.end.replaceAll('-','.')} · {history.months}회 리밸런싱 · {history.stocks}종목. 다음 매매일 시가가 없는 {past.skip}건은 순위 분석에서 제외했습니다. 현대증권(KB금융 주식교환), 미래에셋증권(미래에셋대우 합병), LG생명과학(LG화학 합병) 보유분은 효력일부터 존속회사 가격에 교환비율을 곱해 평가하고, 신주 상장 후 첫 월간 매매일에 매도했습니다. 우리은행 보유분은 우리금융지주 상장일부터 같은 방식으로 평가했습니다. 거래가 정지된 종목은 매매를 보류하고 직전 종가로 평가했습니다.</p></details></section>
    <section><details><summary>월평균 초과수익의 불확실성 · 2022년 이후</summary><p>완결된 59개 월간 수익률 차이의 평균은 <b>{pp(r.mean)}</b>입니다. 연속된 월을 묶어 5,000회 재추출했습니다.</p>
    <Matrix head={['블록 길이','하위 2.5%','상위 2.5%']} rows={r.ci.map((x,i)=>[i?'6개월':'3개월',pp(x[0]),pp(x[1])])}/>
    <p>원형 블록 부트스트랩으로 얻은 표본 평균의 범위입니다. 미래 수익률의 예상 범위가 아닙니다. 이동 구간과 재추출에서는 미완결인 2026년 12월을 제외했습니다.</p></details></section>
   </>}
   {tab===3&&<>
    <h2>설정값이나 비용을 바꾸면 성과가 얼마나 달라질까?</h2>
-   <p>관측 기간과 배합은 혼합 전략을 중심으로 비교합니다. 거래비용 표에는 위에서 선택한 전략을 적용합니다.</p>
+   <p>혼합 전략의 정보비율은 모멘텀 84~126일에서 {fmt(Math.min(...data.grid.slice(1).flat()))}~{fmt(Math.max(...data.grid.slice(1).flat()))}, 63일에서 {fmt(Math.min(...data.grid[0]))}~{fmt(Math.max(...data.grid[0]))}였습니다. 매수·매도 비용을 각각 0.1%에서 0.5%로 {highCostGap>0?'높여도':'높이면'} {id==='blend'?'혼합':id==='stable'?'저변동성':'모멘텀'} 전략의 KOSPI 200 대비 누적 초과수익은 <b>{pp(highCostGap)}</b>였습니다.</p>
    <div className="vgrid"><section><h2>관측 기간별 정보비율 · 50:50 혼합</h2>
    <p>행은 모멘텀, 열은 변동성 관측 거래일입니다. 테두리는 기본 설정입니다.</p>
    <div className="vmap"><span>일</span>{data.vol.map(v=><b key={v}>{v}</b>)}</div>
@@ -98,10 +99,10 @@ export default function Diagnostics({id,current,total,lead}:{id:string,current:b
   </>}
   {tab===4&&<>
    <h2>과거 성과로 배합을 바꾸면 고정 배합보다 나았을까?</h2>
-   <p>모멘텀 비중 0·25·50·75·100% 중 과거 정보비율이 가장 높은 배합을 선택했습니다. 전체 기간을 본 뒤 설계한 모의 검증입니다. 상단 전략 선택과 무관합니다.</p>
+   <p>누적수익률은 6개월마다 배합을 바꾼 전략({pct(f.dynamic.total)})과 50:50 고정 전략({pct(f.fixed.total)})이 비슷했습니다. 배합을 바꾼 전략의 추적오차는 <b>{pct(f.dynamic.te)}</b>로 고정 전략({pct(f.fixed.te)})의 약 두 배였고, 정보비율도 더 낮았습니다({ir(f.dynamic.ir)} 대 {ir(f.fixed.ir)}). 이 실험은 상단 전략 선택과 무관합니다.</p>
    <section><h2>한 번 선택한 배합을 유지하면?</h2>
    <div className="splitline"><div>학습 · IS<b>2022–2024</b></div><div>시험 · OOS 모의<b>2025–2026</b></div></div>
-   <p>학습 종료일 {split.cut} 기준으로 모멘텀 {split.weight*100}%와 저변동성 {(1-split.weight)*100}%를 선택했습니다. {split.start}부터 같은 배합을 적용했습니다.</p>
+   <p>학습 종료일 {split.cut.replaceAll('-','.')} 기준으로 모멘텀 {split.weight*100}%와 저변동성 {(1-split.weight)*100}%를 선택했습니다. {split.start.replaceAll('-','.')}부터 같은 배합을 적용했습니다.</p>
    <Matrix head={['기간','누적수익','초과수익','추적오차','정보비율']} rows={[picked.train,picked.test].map((x,i)=>[i?'시험':'학습',pct(x.total),pp(x.gap),pct(x.te),ir(x.ir)])}/>
    <details><summary>후보별 학습·시험 결과 비교</summary>
    <Matrix head={['모멘텀 비중','학습 정보비율','시험 정보비율','시험 초과수익']} rows={split.rows.map(x=>[x.weight*100+'%'+(x.weight===split.weight?' · 선택':''),ir(x.train.ir),ir(x.test.ir),pp(x.test.gap)])}/>

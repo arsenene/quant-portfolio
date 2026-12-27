@@ -131,9 +131,9 @@ def main():
         monthly_return=ret(monthly)
         active=(monthly_return.blend-monthly_return['index']).to_numpy()
         n=len(active)
-        start=np.random.default_rng(42).integers(n,size=(10000,(n+2)//3,1))
-        sample=((start+np.arange(3))%n).reshape(10000,-1)[:,:n]
-        ci=np.quantile(active[sample].mean(axis=1)*12,[.025,.975])
+        from validation import bootstrap
+        # December 2026 is incomplete. Intervals are monthly, not annualized.
+        ci = np.array(bootstrap(active[:-1], 3))
         costs={'10':scores['blend']['excess']}
         for bp in (0,20,30):
             alt=simulate(code,op,cl,vol,u,index,fee=bp/10000)[0]

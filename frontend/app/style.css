@@ -11,3 +11,35 @@
 
 .lead{color:#405974;font-size:13px;line-height:1.65;margin:0 0 14px;word-break:keep-all}
 .enhMath small+b+small{display:block;margin-top:4px}
+
+.rules{display:grid;grid-template-columns:max-content 1fr;margin:14px 0 24px;font-size:14px;line-height:1.65}
+.rules dt,.rules dd{padding:9px 13px;margin:0;border-bottom:1px solid #e9eef4;word-break:keep-all}
+.rules dt{background:#f5f8fa;font-weight:650}
+.riskPast table{min-width:0;width:100%;font-size:13px}
+.riskPast th,.riskPast td{padding:13px 5px}
+@media(max-width:600px){.rules{font-size:13px}.rules dt,.rules dd{padding:7px}.riskPast table{font-size:12px}.riskPast td,.riskPast th{padding:10px 3px}.tall td,.tall th{padding-inline:7px}}
+
+.scoreScale{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;background:#f4f7fa;border-radius:9px;margin:16px 0;overflow:hidden}
+.scoreScale div{display:grid;gap:4px;padding:10px 0;font-size:13px;color:#486079}
+.scoreScale div:nth-child(3){background:#dcf4ee;color:#00685e}
+.scoreScale b{font-size:16px}
+.scoreExample{margin:0 0 24px}
+@media(max-width:480px){.scoreScale b{font-size:13px}.scoreScale div{font-size:12px}}
+
+.contribBars p{margin:9px 0;line-height:1.55}
+.contribBars button.effect{width:100%;text-align:left;color:inherit;padding:9px 6px;margin:0;min-height:40px;border-radius:6px;cursor:pointer}
+.contribBars button.effect[data-current=true]{background:#eef6f7}
+.contribBars button.effect:focus-visible{outline:2px solid #057969}
+.barTrack{background:#e5edf1;border-radius:4px}
+#contrib-detail{margin:9px 0 5px;padding:11px;background:#f4f7fa;border-radius:8px;font-size:13px}
+.contribNumbers{display:grid;grid-template-columns:repeat(3,1fr);margin-top:7px;font-size:12px;color:#526980}
+.contribNumbers span+span{border-left:1px solid #dce5ee;text-align:center}
+.contribNumbers span:last-child{text-align:right}
+.contribNumbers b{display:block;margin-top:3px;font-size:14px;color:#142e45}
+.contribNumbers .up{color:#00796a}.contribNumbers .down{color:#315ba7}
+.contribBars small{color:#516782;line-height:1.5;font-size:11px}
+@media(max-width:480px){.contribBars button.effect{min-height:44px}.contribNumbers b{font-size:12px}}
+#contrib-detail>strong{display:block;font-size:13px;line-height:1.5;margin:0;word-break:keep-all;letter-spacing:normal}
+
+.tradeEvent{display:inline-block;margin-left:6px;padding:2px 5px;border-radius:4px;font-size:11px;color:#245074;background:#e9f2fb;white-space:nowrap}
+@media(max-width:600px){.tradeEvent{display:block;width:fit-content;margin:3px 0 0}}

@@ -33,7 +33,7 @@ with sync_playwright() as w:
         assert not p.evaluate('document.documentElement.scrollWidth>innerWidth')
  p.locator('nav button').nth(3).click()
  section=p.locator('section').filter(has_text='종목별 초과수익 기여도')
- assert section.locator('tbody tr').count()==20
+ assert section.locator('tbody tr').count()==10
  p.get_by_text('종목 보기',exact=False).last.click()
  assert section.locator('tbody tr').count()>20
  print('20 strategy-range cards, index line and expandable contributions OK',url)

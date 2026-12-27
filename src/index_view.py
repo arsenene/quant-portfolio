@@ -170,7 +170,7 @@ def main():
                index=[round(float(x), 10) for x in ref.values], ranges=RANGES,
                calendar=[[x['signal'], x['date']] for x in months],
                runs={m: dict(days=[[d, round(x, 12), round(f, 10)] for d, x, f in r['days']],
-                             effects=[[round(x, 9) for x in e] for e in r['effects']],
+                             effects=[[round(x, 12) for x in e] for e in r['effects']],
                              fees=r['fees'], weights=[round(x, 9) for x in r['weights']]) for m, r in runs.items()})
     dump = lambda x: json.dumps(x, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     (ROOT/'frontend/app/index.view.json').write_text(dump(out), encoding='utf8')

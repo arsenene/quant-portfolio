@@ -127,9 +127,9 @@ def run():
         monthly_ret = (monthly+1).pct_change().fillna(monthly.iloc[0])
         active = (monthly_ret.blend-monthly_ret['index']).to_numpy()
         n = len(active)
-        starts = np.random.default_rng(42).integers(n,size=(10000,(n+2)//3,1))
-        samples = ((starts+np.arange(3))%n).reshape(10000,-1)[:,:n]
-        interval = np.quantile(active[samples].mean(axis=1)*12,[.025,.975])
+        from validation import bootstrap
+        # December 2026 is incomplete. Intervals are monthly, not annualized.
+        interval = np.array(bootstrap(active[:-1], 3))
         output[source] = dict(interval=interval.tolist(),rows=rows,annual=annual,costs=costs,benchmark=total(ref),
             dates=[str(x) for x in monthly.index],lines=monthly.round(6).to_dict('list'),
             fallback=max(b[-1] for b in blocks),n=len(ref),months=len(blocks),
