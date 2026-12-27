@@ -97,8 +97,8 @@ export default function App(){
  const legend=<div className="legend"><span>전략</span><span>기본 복제</span><span className="indexKey">KOSPI 200</span></div>
  const year=Object.entries(kodex.annual)
  const diagId=id==='limited'?'blend':id
- return <><header><div className="nav"><div className="brand"><i/><i/><i/>Forma</div><nav>{tabs.map((t,i)=><button key={t} aria-pressed={i===page} onClick={()=>jump(i)}>{t}</button>)}</nav><span className="badge">모의운용</span></div></header>
- <main><div className="heading"><div><div className="eyebrow">KOSPI 200 ENHANCED　 /　 FACTOR RESEARCH</div><h1>KOSPI 200 인핸스드 전략</h1></div>
+ return <><header><div className="nav"><div className="brand"><i/><i/><i/>KOSPI 200 인핸스드 모의운용</div><nav>{tabs.map((t,i)=><button key={t} aria-pressed={i===page} onClick={()=>jump(i)}>{t}</button>)}</nav><span className="badge">모의운용</span></div></header>
+ <main><div className="heading"><div><div className="eyebrow">모멘텀·저변동성 팩터　·　2022.01 ~ 2026.12　·　월간 리밸런싱</div><h1>KOSPI 200 인핸스드 전략</h1></div>
  <div className="controls"><select aria-label="전략 선택" value={id} onChange={e=>choose(e.target.value as Exclude<Mode,'base'>)}>{Object.entries(strategies).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="outline" onClick={()=>explain(true)}>산출 기준 ↗</button></div></div>
  {page===0&&<div className="introLine">
  <span>KOSPI 200을 따라가는 기본 복제(KODEX 200 월초 편입 비중)에서 출발해, 같은 종목의 비중을 {id==='stable'?'저변동성':id==='momentum'?'모멘텀':'모멘텀과 저변동성'} 순위로 매월 0.5~1.5배 조정했습니다{id==='limited'?' · 종목별 비중 차이 최대 ±2%p':''}.</span>
@@ -137,7 +137,7 @@ export default function App(){
  {page===3&&<section><h2>종목별 초과수익 기여도 <small>{!all&&active.length>20?'상위 10 · 하위 10':''}</small></h2><p>선택 구간 · 매매비용 차이 {pp(feeGap)} 포함 시 기본 복제 대비 {pp(a.total-b.total)}</p>
  <Table head={['종목','전략 기여','기본 복제 기여','차이']} rows={(all||active.length<=20?active:[...active.slice(0,10),...active.slice(-10)]).map(r=>{const i=codes.indexOf(r.code);return [stock(r.code),pp(ae[i]),pp(be[i]),pp(r.con)]})}/>{active.length>20&&<button className="more" onClick={()=>expand(!all)}>{all?'상·하위 10개씩만 보기':'전체 '+active.length+'종목 보기'}</button>}</section>}
  {page===4&&<section><h2>보유 집중도 <small>{end} 종가 기준</small></h2><p>상위 5종목 비중 {pct(sum(holdings.slice(0,5).map(x=>x.w)))}　·　전체 {holdings.length}종목　·　기본 복제와 비중 차이가 가장 큰 종목 {pp(Math.max(...positions.map(x=>Math.abs(x.gap))))}</p><Table head={['종목','비중','기본 복제 비중','비중 차이']} rows={holdings.slice(0,10).map(r=>[stock(r.code),pct(r.w),pct(r.w-r.gap),pp(r.gap)])}/></section>}
- <footer>Forma　/　국내 주식 모의운용 연구　·　과거 시뮬레이션이며 실제 운용 실적이 아닙니다.</footer>
+ <footer>KOSPI 200 인핸스드 모의운용　·　과거 시뮬레이션이며 실제 운용 실적이 아닙니다.</footer>
  </main>
  {info&&<div className="cover" onClick={()=>explain(false)}><section role="dialog" aria-modal="true" aria-label="산출 기준" onClick={e=>e.stopPropagation()}><div className="row"><h2>산출 기준</h2><button className="outline" onClick={()=>explain(false)}>닫기 ×</button></div>
  <h3>기본 복제와 기준 지수</h3><p>월 첫 거래일 KODEX 200의 주식 편입 비중(원화예금·현금 제외)을 정규화해 기본 비중으로 씁니다. 공식 지수의 유동비율을 직접 확보하지 못해 ETF 비중으로 근사했습니다. 성과 기준은 KOSPI 200 가격지수(비용 없음)입니다.</p>

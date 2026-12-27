@@ -1,4 +1,4 @@
-# Forma | KOSPI 200 인핸스드 팩터 전략 모의운용
+# KOSPI 200 인핸스드 팩터 전략 모의운용
 
 [웹 앱 열기](https://quant-insights.vercel.app/) · [인핸스드 계산](src/matched.py) · [화면 데이터](src/index_view.py) · [연구 기록](research/enhanced.md)
 
